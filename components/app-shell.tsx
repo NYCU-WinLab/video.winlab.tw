@@ -1,39 +1,39 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import Link from "next/link"
-import { usePathname } from "next/navigation"
-import { MenuIcon } from "lucide-react"
-import { cn } from "@/lib/utils"
+import * as React from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { MenuIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+} from "@/components/ui/dropdown-menu";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/ui/popover"
+} from "@/components/ui/popover";
 
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from "@/components/ui/tooltip"
+} from "@/components/ui/tooltip";
 
 // Every corner item has a tip, required so none is forgotten. It says what
 // the label leaves out (where a link goes, what a page holds, whose account
 // it is); it never repeats the label.
-type Crumb = { label: string; href: string; tip: string }
-type NavItem = { label: string; href: string; tip: string }
+type Crumb = { label: string; href: string; tip: string };
+type NavItem = { label: string; href: string; tip: string };
 // Signed in, the account can open a menu instead of a page: the member's
 // name, then items such as 登出 (DropdownMenuItem children).
-type AccountMenu = { label: string; tip: string; menu: React.ReactNode }
+type AccountMenu = { label: string; tip: string; menu: React.ReactNode };
 // The build running: the short commit, the build time and the CD run.
-type Build = { sha?: string; time?: string; url?: string }
+type Build = { sha?: string; time?: string; url?: string };
 
 // The chrome of every WinLab app is its four corners. By default each corner
 // has one job, filled from the props below; an app that needs something else
@@ -65,29 +65,29 @@ function AppShell({
   build,
   children,
 }: {
-  breadcrumb?: Crumb[]
-  nav?: NavItem[]
+  breadcrumb?: Crumb[];
+  nav?: NavItem[];
   /** After the pages in the top right: buttons that work on any page, built
    * from cornerLinkClassName. */
-  actions?: React.ReactNode
+  actions?: React.ReactNode;
   /** Last in the top right: { label: "登入", href: "/sign-in" } signed out;
    * signed in, the member's name linking to their page, or opening `menu`. */
-  account?: NavItem | AccountMenu
+  account?: NavItem | AccountMenu;
   corners?: Partial<
     Record<
       "topLeft" | "topRight" | "bottomLeft" | "bottomRight",
       React.ReactNode
     >
-  >
-  layout?: "column" | "spotlight" | "wide"
+  >;
+  layout?: "column" | "spotlight" | "wide";
   /** The build running, read on the server at run time (see BuildVersion).
    * Without it the corner falls back to NEXT_PUBLIC_BUILD_*. */
-  build?: Build
-  children: React.ReactNode
+  build?: Build;
+  children: React.ReactNode;
 }) {
-  const pathname = usePathname()
+  const pathname = usePathname();
   const isCurrent = (href: string) =>
-    href === "/" ? pathname === "/" : pathname.startsWith(href)
+    href === "/" ? pathname === "/" : pathname.startsWith(href);
 
   return (
     <TooltipProvider>
@@ -105,7 +105,7 @@ function AppShell({
         {corners?.topLeft ?? (
           <nav aria-label="位置" className="flex items-center gap-2">
             {breadcrumb.map((crumb, index) => {
-              const last = index === breadcrumb.length - 1
+              const last = index === breadcrumb.length - 1;
               return (
                 <React.Fragment key={crumb.href}>
                   {index > 0 && (
@@ -120,14 +120,20 @@ function AppShell({
                       aria-current={last ? "page" : undefined}
                       className={cn(
                         cornerLinkClassName,
-                        last && "text-foreground"
+                        last && "text-foreground",
                       )}
                     >
-                      {crumb.label}
+                      {/* A long page name (a video title) truncates so it
+                          never runs into the top-right corner on a phone. */}
+                      <span
+                        className={cn(last && "max-w-32 truncate sm:max-w-md")}
+                      >
+                        {crumb.label}
+                      </span>
                     </Link>
                   </CornerTip>
                 </React.Fragment>
-              )
+              );
             })}
           </nav>
         )}
@@ -172,7 +178,7 @@ function AppShell({
         </main>
       )}
     </TooltipProvider>
-  )
+  );
 }
 
 // Wide screens list the pages; narrow ones fold them into a menu of the same
@@ -181,10 +187,10 @@ function PageNav({
   nav,
   isCurrent,
 }: {
-  nav: NavItem[]
-  isCurrent: (href: string) => boolean
+  nav: NavItem[];
+  isCurrent: (href: string) => boolean;
 }) {
-  const [open, setOpen] = React.useState(false)
+  const [open, setOpen] = React.useState(false);
   return (
     <>
       <nav aria-label="頁面" className="hidden items-center gap-4 md:flex">
@@ -199,7 +205,7 @@ function PageNav({
               aria-current={isCurrent(item.href) ? "page" : undefined}
               className={cn(
                 cornerLinkClassName,
-                isCurrent(item.href) && "text-foreground"
+                isCurrent(item.href) && "text-foreground",
               )}
             >
               {item.label}
@@ -224,7 +230,7 @@ function PageNav({
                 onClick={() => setOpen(false)}
                 className={cn(
                   "flex h-10 items-center rounded-control px-3 text-muted-foreground transition-colors duration-state outline-none hover:bg-muted hover:text-foreground focus-visible:bg-muted",
-                  isCurrent(item.href) && "text-foreground"
+                  isCurrent(item.href) && "text-foreground",
                 )}
               >
                 {item.label}
@@ -234,7 +240,7 @@ function PageNav({
         </PopoverContent>
       </Popover>
     </>
-  )
+  );
 }
 
 // The account is a link (登入, or the member's page) or a menu under the
@@ -243,8 +249,8 @@ function Account({
   account,
   isCurrent,
 }: {
-  account: NavItem | AccountMenu
-  isCurrent: (href: string) => boolean
+  account: NavItem | AccountMenu;
+  isCurrent: (href: string) => boolean;
 }) {
   if ("menu" in account) {
     return (
@@ -258,7 +264,7 @@ function Account({
         </CornerTip>
         <DropdownMenuContent align="end">{account.menu}</DropdownMenuContent>
       </DropdownMenu>
-    )
+    );
   }
   return (
     <CornerTip tip={account.tip} corner="top-right">
@@ -268,27 +274,27 @@ function Account({
         aria-current={isCurrent(account.href) ? "page" : undefined}
         className={cn(
           cornerLinkClassName,
-          isCurrent(account.href) && "text-foreground"
+          isCurrent(account.href) && "text-foreground",
         )}
       >
         {account.label}
       </Link>
     </CornerTip>
-  )
+  );
 }
 
-type Corner = "top-left" | "top-right" | "bottom-left" | "bottom-right"
+type Corner = "top-left" | "top-right" | "bottom-left" | "bottom-right";
 
 function CornerTip({
   tip,
   corner,
   children,
 }: {
-  tip?: string
-  corner: Corner
-  children: React.ReactElement
+  tip?: string;
+  corner: Corner;
+  children: React.ReactElement;
 }) {
-  if (!tip) return children
+  if (!tip) return children;
   return (
     <Tooltip>
       <TooltipTrigger render={children} />
@@ -299,12 +305,12 @@ function CornerTip({
         {tip}
       </TooltipContent>
     </Tooltip>
-  )
+  );
 }
 
 // The look of a corner item, for custom corner content that is not a link.
 const cornerLinkClassName =
-  "relative inline-flex h-6 items-center text-muted-foreground transition-colors duration-state outline-none after:absolute after:-inset-2 hover:text-foreground focus-visible:text-foreground"
+  "relative inline-flex h-6 items-center text-muted-foreground transition-colors duration-state outline-none after:absolute after:-inset-2 hover:text-foreground focus-visible:text-foreground";
 
 // Which build is running: the short commit, linking to the CD run that built
 // it, with the build time as its tip. CI builds the image on the pull
@@ -313,13 +319,13 @@ const cornerLinkClassName =
 // builds with NEXT_PUBLIC_BUILD_* instead. Without a commit (local dev) the
 // corner says "dev".
 function BuildVersion({ build }: { build?: Build }) {
-  const sha = build?.sha ?? process.env.NEXT_PUBLIC_BUILD_SHA
-  const time = build?.time ?? process.env.NEXT_PUBLIC_BUILD_TIME
-  const url = build?.url ?? process.env.NEXT_PUBLIC_BUILD_URL
+  const sha = build?.sha ?? process.env.NEXT_PUBLIC_BUILD_SHA;
+  const time = build?.time ?? process.env.NEXT_PUBLIC_BUILD_TIME;
+  const url = build?.url ?? process.env.NEXT_PUBLIC_BUILD_URL;
   if (!sha) {
-    return <span className={cornerLinkClassName}>dev</span>
+    return <span className={cornerLinkClassName}>dev</span>;
   }
-  const label = <span className="font-mono">{sha}</span>
+  const label = <span className="font-mono">{sha}</span>;
   return (
     <CornerTip tip={time ? `建置於 ${time}` : undefined} corner="bottom-left">
       {url ? (
@@ -335,7 +341,7 @@ function BuildVersion({ build }: { build?: Build }) {
         </span>
       )}
     </CornerTip>
-  )
+  );
 }
 
 // A link styled for a corner, for custom corner content.
@@ -343,8 +349,8 @@ function CornerLink({
   className,
   ...props
 }: React.ComponentProps<typeof Link>) {
-  return <Link className={cn(cornerLinkClassName, className)} {...props} />
+  return <Link className={cn(cornerLinkClassName, className)} {...props} />;
 }
 
-export type { Build }
-export { AppShell, BuildVersion, CornerLink, CornerTip, cornerLinkClassName }
+export type { Build };
+export { AppShell, BuildVersion, CornerLink, CornerTip, cornerLinkClassName };

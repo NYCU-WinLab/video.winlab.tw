@@ -18,7 +18,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { PASSWORD_RULES, storePasswordCredential } from "@/lib/credential-manager";
+import {
+  PASSWORD_RULES,
+  storePasswordCredential,
+} from "@/lib/credential-manager";
 
 type Mode = "password" | "request-code" | "set-password";
 
@@ -30,7 +33,7 @@ async function readError(res: Response, fallback: string) {
   }
 }
 
-export function SignInCard({
+export function SignInForm({
   keycloakAction,
   googleAction,
 }: {
@@ -57,7 +60,10 @@ export function SignInCard({
 
   useEffect(() => {
     if (cooldown <= 0) return;
-    const timer = setInterval(() => setCooldown((s) => Math.max(0, s - 1)), 1000);
+    const timer = setInterval(
+      () => setCooldown((s) => Math.max(0, s - 1)),
+      1000,
+    );
     return () => clearInterval(timer);
   }, [cooldown]);
 
@@ -81,14 +87,19 @@ export function SignInCard({
       });
       if (!optionsRes.ok) throw new Error("Could not start passkey sign-in");
       const optionsJSON = await optionsRes.json();
-      const assertion = await startAuthentication({ optionsJSON, useBrowserAutofill });
+      const assertion = await startAuthentication({
+        optionsJSON,
+        useBrowserAutofill,
+      });
       const verifyRes = await fetch("/api/auth/passkey/authenticate/verify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ response: assertion }),
       });
       if (!verifyRes.ok) {
-        throw new Error(await readError(verifyRes, "That passkey did not work."));
+        throw new Error(
+          await readError(verifyRes, "That passkey did not work."),
+        );
       }
       const { ticket } = (await verifyRes.json()) as { ticket: string };
       await signInWithTicket(ticket);
@@ -120,7 +131,11 @@ export function SignInCard({
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const result = await signIn("password", { email, password, redirect: false });
+    const result = await signIn("password", {
+      email,
+      password,
+      redirect: false,
+    });
     if (result?.error) {
       setError(
         "Wrong email or password. After 10 failed tries the account pauses for 15 minutes.",
@@ -152,7 +167,8 @@ export function SignInCard({
         setError(data.error ?? "Wait a little before asking for another code.");
         return;
       }
-      if (!res.ok) throw new Error(await readError(res, "Could not send a code"));
+      if (!res.ok)
+        throw new Error(await readError(res, "Could not send a code"));
       const data = (await res.json()) as { dev?: boolean };
       setCooldown(60);
       setMode("set-password");
@@ -182,7 +198,8 @@ export function SignInCard({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, code, password: newPassword }),
       });
-      if (!res.ok) throw new Error(await readError(res, "Could not set the password"));
+      if (!res.ok)
+        throw new Error(await readError(res, "Could not set the password"));
       await storePasswordCredential(email, newPassword);
       const result = await signIn("password", {
         email,
@@ -197,7 +214,9 @@ export function SignInCard({
       router.push("/");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not set the password");
+      setError(
+        err instanceof Error ? err.message : "Could not set the password",
+      );
     } finally {
       setBusy(false);
     }
@@ -205,9 +224,9 @@ export function SignInCard({
 
   const feedback = (
     <>
-      {note && <p className="text-sm text-muted-foreground">{note}</p>}
+      {note && <p className="text-body text-muted-foreground">{note}</p>}
       {error && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-body text-destructive">
           {error}
         </p>
       )}
@@ -251,7 +270,7 @@ export function SignInCard({
           </Button>
           <Button
             type="button"
-            variant="link"
+            variant="ghost"
             className="w-full"
             disabled={busy}
             onClick={() => {
@@ -283,7 +302,11 @@ export function SignInCard({
             />
           </div>
           {feedback}
-          <Button type="submit" className="w-full" disabled={busy || cooldown > 0}>
+          <Button
+            type="submit"
+            className="w-full"
+            disabled={busy || cooldown > 0}
+          >
             {cooldown > 0
               ? `Wait ${cooldown}s`
               : busy
@@ -308,7 +331,12 @@ export function SignInCard({
 
       {mode === "set-password" && (
         <form onSubmit={submitNewPassword} className="space-y-3" method="post">
-          <input type="hidden" name="email" value={email} autoComplete="username" />
+          <input
+            type="hidden"
+            name="email"
+            value={email}
+            autoComplete="username"
+          />
           <div className="space-y-2">
             <Label htmlFor="code">Code from the email</Label>
             <Input
@@ -374,12 +402,14 @@ export function SignInCard({
               setError(null);
             }}
           >
-            {cooldown > 0 ? `Send another code in ${cooldown}s` : "Send another code"}
+            {cooldown > 0
+              ? `Send another code in ${cooldown}s`
+              : "Send another code"}
           </Button>
         </form>
       )}
 
-      <div className="flex items-center gap-3 text-xs text-muted-foreground">
+      <div className="flex items-center gap-3 text-body text-muted-foreground">
         <span className="h-px flex-1 bg-border" />
         or
         <span className="h-px flex-1 bg-border" />
@@ -397,7 +427,11 @@ export function SignInCard({
             try {
               await runPasskey(false);
             } catch (err) {
-              setError(err instanceof Error ? err.message : "That passkey did not work.");
+              setError(
+                err instanceof Error
+                  ? err.message
+                  : "That passkey did not work.",
+              );
             } finally {
               setBusy(false);
             }

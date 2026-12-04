@@ -4,7 +4,10 @@ import { Check, KeyRound, Pencil, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
-import { browserSupportsWebAuthn, startRegistration } from "@simplewebauthn/browser";
+import {
+  browserSupportsWebAuthn,
+  startRegistration,
+} from "@simplewebauthn/browser";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -17,15 +20,17 @@ import {
 import { Input } from "@/components/ui/input";
 import {
   Table,
-  TableActionsCell,
-  TableActionsHead,
   TableBody,
   TableCell,
-  TableEmpty,
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/data-table";
+} from "@/components/ui/table";
+import {
+  TableActionsCell,
+  TableActionsHead,
+  TableEmpty,
+} from "@/components/table-note";
 import { formatDate } from "@/lib/format";
 
 export type PasskeyRow = {
@@ -64,7 +69,9 @@ export function AccountPasskeys({ passkeys }: { passkeys: PasskeyRow[] }) {
         method: "POST",
       });
       if (!optionsRes.ok) {
-        throw new Error(await readError(optionsRes, "Could not start registration"));
+        throw new Error(
+          await readError(optionsRes, "Could not start registration"),
+        );
       }
       const optionsJSON = await optionsRes.json();
       const attestation = await startRegistration({ optionsJSON });
@@ -74,12 +81,15 @@ export function AccountPasskeys({ passkeys }: { passkeys: PasskeyRow[] }) {
         body: JSON.stringify({ response: attestation }),
       });
       if (!verifyRes.ok) {
-        throw new Error(await readError(verifyRes, "Could not save this passkey"));
+        throw new Error(
+          await readError(verifyRes, "Could not save this passkey"),
+        );
       }
       toast.success("Passkey added");
       router.refresh();
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Could not add a passkey";
+      const message =
+        err instanceof Error ? err.message : "Could not add a passkey";
       // An aborted prompt is a choice, not a failure worth shouting about.
       if (!/abort|NotAllowed/i.test(message)) toast.error(message);
     } finally {
@@ -109,7 +119,9 @@ export function AccountPasskeys({ passkeys }: { passkeys: PasskeyRow[] }) {
   async function remove(id: string) {
     setBusy(true);
     try {
-      const res = await fetch(`/api/account/passkeys/${id}`, { method: "DELETE" });
+      const res = await fetch(`/api/account/passkeys/${id}`, {
+        method: "DELETE",
+      });
       if (!res.ok) throw new Error(await readError(res, "Delete failed"));
       toast.success("Passkey removed");
       router.refresh();
@@ -147,7 +159,7 @@ export function AccountPasskeys({ passkeys }: { passkeys: PasskeyRow[] }) {
                       disabled={busy}
                     />
                     <Button
-                      size="icon-sm"
+                      size="icon"
                       variant="ghost"
                       aria-label="Save name"
                       disabled={busy}
@@ -156,7 +168,7 @@ export function AccountPasskeys({ passkeys }: { passkeys: PasskeyRow[] }) {
                       <Check />
                     </Button>
                     <Button
-                      size="icon-sm"
+                      size="icon"
                       variant="ghost"
                       aria-label="Cancel"
                       disabled={busy}
@@ -169,16 +181,16 @@ export function AccountPasskeys({ passkeys }: { passkeys: PasskeyRow[] }) {
                   passkey.name
                 )}
               </TableCell>
-              <TableCell label="Added" className="font-mono">
+              <TableCell className="font-mono">
                 {formatDate(passkey.createdAt)}
               </TableCell>
-              <TableCell label="Last used" className="font-mono">
+              <TableCell className="font-mono">
                 {passkey.lastUsedAt ? formatDate(passkey.lastUsedAt) : "never"}
               </TableCell>
               <TableActionsCell>
                 <div className="flex items-center gap-1">
                   <Button
-                    size="icon-xs"
+                    size="icon"
                     variant="ghost"
                     aria-label={`Rename ${passkey.name}`}
                     disabled={busy}
@@ -190,7 +202,7 @@ export function AccountPasskeys({ passkeys }: { passkeys: PasskeyRow[] }) {
                     <Pencil />
                   </Button>
                   <Button
-                    size="icon-xs"
+                    size="icon"
                     variant="ghost"
                     className="text-destructive"
                     aria-label={`Remove ${passkey.name}`}
@@ -214,13 +226,16 @@ export function AccountPasskeys({ passkeys }: { passkeys: PasskeyRow[] }) {
         {supported ? "Add this device" : "This browser has no passkey support"}
       </Button>
 
-      <Dialog open={toDelete !== null} onOpenChange={(open) => !open && setToDelete(null)}>
+      <Dialog
+        open={toDelete !== null}
+        onOpenChange={(open) => !open && setToDelete(null)}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Remove passkey?</DialogTitle>
             <DialogDescription>
-              “{toDelete?.name}” stops working for sign-in immediately. The device
-              keeps a leftover entry you can delete there too.
+              “{toDelete?.name}” stops working for sign-in immediately. The
+              device keeps a leftover entry you can delete there too.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

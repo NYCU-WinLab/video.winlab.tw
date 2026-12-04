@@ -1,10 +1,9 @@
-import { PageContainer } from "@/components/ui/page-container";
 import { VideoLibrarySkeleton } from "@/components/video-library";
 
 export default function Loading() {
   return (
-    <PageContainer>
+    <div className="px-4 pt-20">
       <VideoLibrarySkeleton />
-    </PageContainer>
+    </div>
   );
 }

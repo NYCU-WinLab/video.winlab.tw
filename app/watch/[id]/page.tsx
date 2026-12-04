@@ -1,8 +1,7 @@
 import { notFound } from "next/navigation";
 import { and, asc, eq } from "drizzle-orm";
 import { auth } from "@/auth";
-import { SiteHeader } from "@/components/site-header";
-import { PageContainer } from "@/components/ui/page-container";
+import { VideoShell } from "@/components/video-shell";
 import { WatchView } from "@/components/watch-view";
 import { canView } from "@/lib/access";
 import { db } from "@/lib/db";
@@ -44,26 +43,24 @@ export default async function WatchPage({
           .orderBy(asc(transcriptSegments.idx))
       : [];
 
-  // On desktop the page is exactly one viewport tall: header on top, then the
-  // player row fills the rest with no page scroll. Narrow screens keep the
-  // normal stacked flow (video, then transcript) and scroll as usual.
-  // `lg:flex-none` matters: as a `flex-1` item of the body, the height comes
-  // from flexing an auto-height body, which Chromium treats as indefinite, so
-  // the player's `h-full` resolved to 0 there (Safari resolved it anyway).
   return (
-    <div className="flex flex-1 flex-col lg:h-dvh lg:flex-none">
-      <SiteHeader crumb={video.title} />
-      <PageContainer className="flex min-h-0 flex-col lg:py-4">
-        <WatchView
-          videoId={video.id}
-          src={`/api/stream/${video.id}`}
-          initialPosition={progress?.position ?? 0}
-          isAdmin={session?.user.isAdmin ?? false}
-          transcriptStatus={video.transcriptStatus}
-          transcriptError={video.transcriptError}
-          segments={segments}
-        />
-      </PageContainer>
-    </div>
+    <VideoShell
+      layout="wide"
+      page={{
+        label: video.title,
+        href: `/watch/${video.id}`,
+        tip: "This video",
+      }}
+    >
+      <WatchView
+        videoId={video.id}
+        src={`/api/stream/${video.id}`}
+        initialPosition={progress?.position ?? 0}
+        isAdmin={session?.user.isAdmin ?? false}
+        transcriptStatus={video.transcriptStatus}
+        transcriptError={video.transcriptError}
+        segments={segments}
+      />
+    </VideoShell>
   );
 }

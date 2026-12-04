@@ -5,9 +5,10 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu,
-  DropdownMenuCheckboxItem,
+  DropdownMenuItem,
   DropdownMenuContent,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -54,26 +55,31 @@ export function TagPicker({
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="sm" disabled={pending}>
-          <span className="max-w-48 truncate">
-            {names.length ? names.join(", ") : emptyLabel}
-          </span>
-          <ChevronDown data-icon="inline-end" />
-        </Button>
+      <DropdownMenuTrigger
+        render={<Button variant="outline" disabled={pending} />}
+      >
+        <span className="max-w-48 truncate">
+          {names.length ? names.join(", ") : emptyLabel}
+        </span>
+        <ChevronDown data-icon="inline-end" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-56">
         <DropdownMenuLabel>{label}</DropdownMenuLabel>
         <DropdownMenuSeparator />
         {tags.map((tag) => (
-          <DropdownMenuCheckboxItem
+          <DropdownMenuItem
             key={tag.id}
-            checked={chosen.includes(tag.id)}
-            onSelect={(e) => e.preventDefault()}
-            onCheckedChange={(checked) => toggle(tag.id, checked === true)}
+            closeOnClick={false}
+            onClick={() => toggle(tag.id, !chosen.includes(tag.id))}
           >
+            <Checkbox
+              aria-hidden
+              tabIndex={-1}
+              checked={chosen.includes(tag.id)}
+              className="pointer-events-none"
+            />
             {tag.name}
-          </DropdownMenuCheckboxItem>
+          </DropdownMenuItem>
         ))}
         {tags.length === 0 && (
           <DropdownMenuLabel className="font-normal text-muted-foreground">

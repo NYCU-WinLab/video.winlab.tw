@@ -1,8 +1,8 @@
 import { and, eq } from "drizzle-orm";
 import { auth } from "@/auth";
 import { LibraryProvider, LibraryToolbar } from "@/components/library-toolbar";
-import { SiteHeader } from "@/components/site-header";
-import { PageContainer } from "@/components/ui/page-container";
+import { PageHeader } from "@/components/page-header";
+import { VideoShell } from "@/components/video-shell";
 import { VideoLibrary, type LibraryItem } from "@/components/video-library";
 import { viewableVideoIds } from "@/lib/access";
 import { db } from "@/lib/db";
@@ -44,13 +44,13 @@ export default async function HomePage() {
     }));
 
   return (
-    <LibraryProvider>
-      <SiteHeader>
-        <LibraryToolbar />
-      </SiteHeader>
-      <PageContainer>
-        <VideoLibrary items={items} />
-      </PageContainer>
-    </LibraryProvider>
+    <VideoShell layout="wide">
+      <LibraryProvider>
+        <div className="flex flex-col gap-8">
+          <PageHeader title="Videos" actions={<LibraryToolbar />} />
+          <VideoLibrary items={items} />
+        </div>
+      </LibraryProvider>
+    </VideoShell>
   );
 }

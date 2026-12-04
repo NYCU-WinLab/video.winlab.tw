@@ -23,6 +23,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+const ROLE_ITEMS = [
+  { value: "member", label: "Member" },
+  { value: "admin", label: "Admin" },
+];
+
 export function CreateUserDialog() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -38,11 +43,9 @@ export function CreateUserDialog() {
         setOpen(next);
       }}
     >
-      <DialogTrigger asChild>
-        <Button>
-          <UserPlus />
-          Create user
-        </Button>
+      <DialogTrigger render={<Button />}>
+        <UserPlus />
+        Create user
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
@@ -84,7 +87,12 @@ export function CreateUserDialog() {
           </div>
           <div className="space-y-2">
             <Label htmlFor="user-role">Role</Label>
-            <Select value={role} onValueChange={setRole} disabled={pending}>
+            <Select
+              items={ROLE_ITEMS}
+              value={role}
+              onValueChange={(v) => v && setRole(v)}
+              disabled={pending}
+            >
               <SelectTrigger id="user-role" className="w-full">
                 <SelectValue />
               </SelectTrigger>

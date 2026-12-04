@@ -36,3 +36,11 @@ export function formatDate(ms: number) {
 export function formatCount(n: number) {
   return n.toLocaleString("en-US");
 }
+
+/** Badge variant for each transcript status (DESIGN.md, Status). */
+export function transcriptVariant(status: string) {
+  if (status === "done") return "success" as const;
+  if (status === "error") return "destructive" as const;
+  if (status === "pending") return "default" as const;
+  return "muted" as const;
+}

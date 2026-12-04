@@ -10,6 +10,8 @@ services:
     env_file: ${VIDEO_ENV_FILE:-/srv/apps/video/env}
     environment:
       DATABASE_PATH: /data/app.db
+      # The commit in the version corner (sha-<commit>).
+      VIDEO_VERSION: ${VIDEO_VERSION:-}
     volumes:
       # The SQLite database and the thumbnails, owned by uid 1000.
       - ${VIDEO_DATA:-/opt/video/data}:/data
