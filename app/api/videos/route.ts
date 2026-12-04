@@ -110,6 +110,7 @@ export async function POST(req: Request) {
     transcriptJobId: null,
     transcriptToken: null,
     transcriptError: null,
+    transcriptIdempotencyKey: null,
   };
   try {
     await db.insert(videos).values(row);
