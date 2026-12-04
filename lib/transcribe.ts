@@ -130,6 +130,10 @@ class RetryableSubmitError extends Error {
   }
 }
 
+/** 409 with Retry-After: transcribe is still creating the job (spooling a large
+ * file). It does not count toward MAX_SUBMIT_TRIES; only the deadline bounds it. */
+class SpoolingSubmitError extends RetryableSubmitError {}
+
 /** One multipart POST, re-streaming the file from Nextcloud (a streamed body
  * cannot be replayed). Throws RetryableSubmitError for network errors, 5xx,
  * 409 and 429; any other failure throws a plain Error. */
@@ -191,7 +195,7 @@ async function postJobOnce(
       const msg = `transcribe submit failed: ${res.status} ${text}`;
       // 409 is only transient (reservation contention) when it says when to retry.
       if (res.status === 409 && res.headers.has("retry-after")) {
-        throw new RetryableSubmitError(msg, retryAfterMs(res, 1000));
+        throw new SpoolingSubmitError(msg, retryAfterMs(res, 1000));
       }
       if (res.status === 429) {
         throw new RetryableSubmitError(msg, retryAfterMs(res, 5000));
@@ -252,12 +256,24 @@ export async function submitTranscription(video: Video) {
     if (problem || !token) throw new Error(problem ?? "no credential");
     idempotencyKey = `video:${video.id}:${crypto.randomUUID()}`;
     let job: JobCreate | null = null;
-    for (let attempt = 1; !job; attempt++) {
+    const deadline = Date.now() + SUBMIT_DEADLINE_MS;
+    for (let attempt = 1; !job; ) {
       try {
         job = await postJobOnce(video, token, idempotencyKey);
       } catch (err) {
         if (!(err instanceof RetryableSubmitError)) throw err;
-        if (attempt >= MAX_SUBMIT_TRIES) {
+        if (err instanceof SpoolingSubmitError) {
+          // Job is being created: wait, do not spend a try, stop at the deadline.
+          const left = deadline - Date.now();
+          if (left <= 0) {
+            throw new Error(
+              `${err.message} (gave up after ${Math.round(SUBMIT_DEADLINE_MS / 60_000)} minutes)`,
+            );
+          }
+          await sleep(Math.min(err.waitMs, left));
+          continue;
+        }
+        if (attempt++ >= MAX_SUBMIT_TRIES) {
           throw new Error(
             `${err.message} (gave up after ${MAX_SUBMIT_TRIES} tries)`,
           );
