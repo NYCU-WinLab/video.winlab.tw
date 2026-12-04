@@ -35,7 +35,7 @@ export default async function AdminTagsPage() {
       page={{
         label: "Tags",
         href: "/admin/tags",
-        tip: "Video groups",
+        tip: "",
       }}
     >
       <div className="flex flex-col gap-8">

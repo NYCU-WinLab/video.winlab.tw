@@ -47,7 +47,7 @@ export default async function AdminUsersPage() {
   return (
     <VideoShell
       area="admin"
-      page={{ label: "Users", href: "/admin/users", tip: "Accounts" }}
+      page={{ label: "Users", href: "/admin/users", tip: "" }}
     >
       <div className="flex flex-col gap-8">
         <PageHeader title="Users" actions={<CreateUserDialog />} />

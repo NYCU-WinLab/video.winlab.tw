@@ -48,7 +48,7 @@ export default function ManualPage() {
       page={{
         label: "第一次登入",
         href: "/manual",
-        tip: "Guide",
+        tip: "",
       }}
     >
       <div lang="zh-Hant" className="flex flex-col gap-8">

@@ -9,17 +9,17 @@ const ADMIN_PAGES = [
   {
     label: "Videos",
     href: "/admin",
-    tip: "All uploads",
+    tip: "",
   },
   {
     label: "Users",
     href: "/admin/users",
-    tip: "Accounts",
+    tip: "",
   },
   {
     label: "Tags",
     href: "/admin/tags",
-    tip: "Video groups",
+    tip: "",
   },
 ];
 
@@ -43,10 +43,10 @@ export async function VideoShell({
   const session = await auth();
   const isAdmin = session?.user.isAdmin ?? false;
   const breadcrumb: Crumb[] = [
-    { label: "WinLab", href: "https://portal.winlab.tw", tip: "WinLab portal" },
-    { label: "Video", href: "/", tip: "All videos" },
+    { label: "WinLab", href: "https://portal.winlab.tw", tip: "" },
+    { label: "Video", href: "/", tip: "" },
     ...(area === "admin"
-      ? [{ label: "Admin", href: "/admin", tip: "Videos, Users, Tags" }]
+      ? [{ label: "Admin", href: "/admin", tip: "" }]
       : []),
     ...(page ? [page] : []),
   ];
@@ -54,7 +54,7 @@ export async function VideoShell({
     area === "admin"
       ? ADMIN_PAGES
       : isAdmin
-        ? [{ label: "Admin", href: "/admin", tip: "Videos, Users, Tags" }]
+        ? [{ label: "Admin", href: "/admin", tip: "" }]
         : [];
 
   return (
@@ -68,7 +68,7 @@ export async function VideoShell({
         session
           ? {
               label: session.user.name ?? session.user.email ?? "Account",
-              tip: session.user.email ?? "Your account",
+              tip: session.user.email ?? "",
               menu: (
                 <AccountMenu
                   signOutAction={async () => {
@@ -81,7 +81,7 @@ export async function VideoShell({
           : {
               label: "Sign in",
               href: "/login",
-              tip: "Members only",
+              tip: "",
             }
       }
     >

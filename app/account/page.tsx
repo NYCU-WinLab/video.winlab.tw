@@ -31,15 +31,12 @@ export default async function AccountPage() {
       page={{
         label: "Account",
         href: "/account",
-        tip: email,
+        tip: "",
       }}
     >
       <div className="flex flex-col gap-8">
         <PageHeader title="Account" />
         <Section title="Password">
-          <p className="text-muted-foreground">
-            Signed in as {email}.
-          </p>
           <AccountPasswordForm
             email={email}
             hasPassword={Boolean(user?.passwordHash)}
