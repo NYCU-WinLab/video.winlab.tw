@@ -59,8 +59,13 @@ export async function davPut(
   ]);
 }
 
-export async function davGet(filename: string, range?: string | null) {
+export async function davGet(
+  filename: string,
+  range?: string | null,
+  signal?: AbortSignal,
+) {
   return fetch(davUrl(filename), {
+    signal,
     headers: {
       Authorization: davAuthHeader(),
       ...(range ? { Range: range } : {}),

@@ -46,6 +46,9 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const MAX_SUBMIT_TRIES = 3;
 const MAX_RETRY_WAIT_MS = 30_000;
+/** End-to-end deadline for one submit attempt (WebDAV stream, POST and
+ * response body). Without it a stalled peer holds the in-flight claim forever. */
+export const SUBMIT_DEADLINE_MS = 30 * 60_000;
 let warnedSa401 = false;
 /** Videos with a submit in flight in this process. instrumentation.ts (the
  * background poller) and route handlers are bundled separately, so the set
@@ -135,35 +138,42 @@ async function postJobOnce(
   token: string,
   idempotencyKey: string,
 ): Promise<JobCreate> {
-  const upstream = await davGet(video.filename);
-  if (!upstream.ok || !upstream.body) {
-    await upstream.body?.cancel();
-    throw new Error(`WebDAV GET failed: ${upstream.status}`);
-  }
-
-  const boundary = "----winlabvideo" + crypto.randomUUID().replace(/-/g, "");
-  const enc = new TextEncoder();
-  const head = enc.encode(
-    `--${boundary}\r\n` +
-      `Content-Disposition: form-data; name="file"; filename="${video.filename}"\r\n` +
-      `Content-Type: ${video.mimeType}\r\n\r\n`,
-  );
-  const tail = enc.encode(`\r\n--${boundary}--\r\n`);
-  // Read through an explicit reader so the `finally` below can cancel the
-  // upstream stream even while the generator still holds it.
-  const reader = upstream.body.getReader();
-  async function* concat() {
-    yield head;
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      yield value;
-    }
-    yield tail;
-  }
-
   const controller = new AbortController();
+  // Per-attempt abort (cleanup below) combined with the end-to-end deadline.
+  const signal = AbortSignal.any([
+    controller.signal,
+    AbortSignal.timeout(SUBMIT_DEADLINE_MS),
+  ]);
+  let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
   try {
+    const upstream = await davGet(video.filename, null, signal);
+    if (!upstream.ok || !upstream.body) {
+      await upstream.body?.cancel();
+      throw new Error(`WebDAV GET failed: ${upstream.status}`);
+    }
+
+    const boundary = "----winlabvideo" + crypto.randomUUID().replace(/-/g, "");
+    const enc = new TextEncoder();
+    const head = enc.encode(
+      `--${boundary}\r\n` +
+        `Content-Disposition: form-data; name="file"; filename="${video.filename}"\r\n` +
+        `Content-Type: ${video.mimeType}\r\n\r\n`,
+    );
+    const tail = enc.encode(`\r\n--${boundary}--\r\n`);
+    // Read through an explicit reader so the `finally` below can cancel the
+    // upstream stream even while the generator still holds it.
+    const upstreamReader = upstream.body.getReader();
+    reader = upstreamReader;
+    async function* concat() {
+      yield head;
+      for (;;) {
+        const { done, value } = await upstreamReader.read();
+        if (done) break;
+        yield value;
+      }
+      yield tail;
+    }
+
     const res = await fetch(`${baseUrl()}/api/jobs`, {
       method: "POST",
       headers: {
@@ -172,7 +182,7 @@ async function postJobOnce(
         "Content-Type": `multipart/form-data; boundary=${boundary}`,
       },
       body: Readable.toWeb(Readable.from(concat())) as ReadableStream,
-      signal: controller.signal,
+      signal,
       // @ts-expect-error duplex is required by undici for streaming bodies
       duplex: "half",
     });
@@ -203,6 +213,12 @@ async function postJobOnce(
     return job;
   } catch (err) {
     if (err instanceof RetryableSubmitError || !isNetworkError(err)) throw err;
+    if (signal.aborted && !controller.signal.aborted) {
+      throw new RetryableSubmitError(
+        `transcribe submit failed: timed out after ${Math.round(SUBMIT_DEADLINE_MS / 60_000)} minutes`,
+        1000,
+      );
+    }
     // Only the error name: a fetch error message can echo request headers.
     throw new RetryableSubmitError(
       `transcribe submit failed: network error (${err instanceof Error ? err.name : "unknown"})`,
@@ -212,7 +228,7 @@ async function postJobOnce(
     // On an early non-2xx undici stops pulling the request body; without this
     // Nextcloud keeps streaming. Abort the POST and cancel the WebDAV body.
     controller.abort();
-    await reader.cancel().catch(() => {});
+    await reader?.cancel().catch(() => {});
   }
 }
 
