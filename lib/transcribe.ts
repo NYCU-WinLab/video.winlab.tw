@@ -290,10 +290,14 @@ export function hasJob(
   );
 }
 
-/** Job page on transcribe.winlab.tw. Only readable in a browser that holds
- * the owner token, but handy for the admin who submitted it. */
-export function transcribeJobUrl(video: Video) {
-  return hasJob(video) ? `${baseUrl()}/jobs/${video.transcriptJobId}` : null;
+/** Job page on transcribe.winlab.tw. The page needs a human owner, so only
+ * rows with an owner token get a link; service-account jobs have none. */
+export function transcribeJobUrl(
+  video: Pick<Video, "transcriptJobId" | "transcriptToken">,
+) {
+  return hasJob(video) && video.transcriptToken
+    ? `${baseUrl()}/jobs/${video.transcriptJobId}`
+    : null;
 }
 
 const importing = new Map<string, Promise<JobLive | null>>();
