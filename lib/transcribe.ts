@@ -149,14 +149,20 @@ async function postJobOnce(
       `Content-Type: ${video.mimeType}\r\n\r\n`,
   );
   const tail = enc.encode(`\r\n--${boundary}--\r\n`);
-  // Node's web ReadableStream is async-iterable at runtime; TS lib.dom doesn't know.
-  const fileBody = upstream.body as unknown as AsyncIterable<Uint8Array>;
+  // Read through an explicit reader so the `finally` below can cancel the
+  // upstream stream even while the generator still holds it.
+  const reader = upstream.body.getReader();
   async function* concat() {
     yield head;
-    for await (const chunk of fileBody) yield chunk;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      yield value;
+    }
     yield tail;
   }
 
+  const controller = new AbortController();
   try {
     const res = await fetch(`${baseUrl()}/api/jobs`, {
       method: "POST",
@@ -166,6 +172,7 @@ async function postJobOnce(
         "Content-Type": `multipart/form-data; boundary=${boundary}`,
       },
       body: Readable.toWeb(Readable.from(concat())) as ReadableStream,
+      signal: controller.signal,
       // @ts-expect-error duplex is required by undici for streaming bodies
       duplex: "half",
     });
@@ -201,6 +208,11 @@ async function postJobOnce(
       `transcribe submit failed: network error (${err instanceof Error ? err.name : "unknown"})`,
       1000,
     );
+  } finally {
+    // On an early non-2xx undici stops pulling the request body; without this
+    // Nextcloud keeps streaming. Abort the POST and cancel the WebDAV body.
+    controller.abort();
+    await reader.cancel().catch(() => {});
   }
 }
 
