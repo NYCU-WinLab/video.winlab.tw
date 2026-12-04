@@ -234,8 +234,7 @@ export function AccountPasskeys({ passkeys }: { passkeys: PasskeyRow[] }) {
           <DialogHeader>
             <DialogTitle>Remove passkey?</DialogTitle>
             <DialogDescription>
-              “{toDelete?.name}” stops working for sign-in immediately. The
-              device keeps a leftover entry you can delete there too.
+              “{toDelete?.name}”
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

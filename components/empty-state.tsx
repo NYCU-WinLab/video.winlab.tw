@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button"
 import { TableCell, TableRow } from "@/components/ui/table"
 
 type EmptyStateProps = {
-  /** What the list holds: "收據", "訂單". The sentence is built from it, so
+  /** What the list holds, such as "receipts" or "orders". The sentence is built from it, so
    * every app says it the same way. */
   noun: string
   /** The search that found nothing. Without it the list is simply empty. */
@@ -19,8 +19,8 @@ function emptyText(noun: string, query?: string) {
   return query ? `找不到符合「${query}」的${noun}` : `還沒有${noun}`
 }
 
-// What a list shows when it has no rows: "還沒有收據" when there is nothing
-// yet, "找不到符合「…」的收據" when a search came up empty.
+// What a list shows when it has no rows: "還沒有<noun>" (none yet) when there is nothing
+// yet, "找不到符合「…」的<noun>" (no match) when a search came up empty.
 function EmptyState({ noun, query, onClearQuery, action }: EmptyStateProps) {
   const next = query
     ? onClearQuery && (

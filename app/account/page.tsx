@@ -38,10 +38,7 @@ export default async function AccountPage() {
         <PageHeader title="Account" />
         <Section title="Password">
           <p className="text-muted-foreground">
-            Signed in as {email}.{" "}
-            {user?.passwordHash
-              ? "Change it here."
-              : "You have no password yet, set one here."}
+            Signed in as {email}.
           </p>
           <AccountPasswordForm
             email={email}
@@ -49,10 +46,6 @@ export default async function AccountPage() {
           />
         </Section>
         <Section title="Passkeys">
-          <p className="text-muted-foreground">
-            Sign in with Touch ID, Windows Hello or a security key. A passkey
-            only works on the site it was created on.
-          </p>
           <AccountPasskeys passkeys={passkeys} />
         </Section>
       </div>

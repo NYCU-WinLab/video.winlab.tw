@@ -170,7 +170,7 @@ export function WatchView({
           <div className="flex flex-1 flex-col overflow-hidden">
             <TranscriptSkeleton />
             <p className="shrink-0 py-3 text-center text-muted-foreground">
-              Transcribing… this can take a while.
+              Transcribing…
             </p>
           </div>
         ) : status === "done" && segments.length > 0 ? (

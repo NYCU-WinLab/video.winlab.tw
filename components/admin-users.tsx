@@ -300,9 +300,7 @@ export function AdminUsers({
           <DialogHeader>
             <DialogTitle>Remove user?</DialogTitle>
             <DialogDescription>
-              {toDelete?.email} loses access immediately, together with their
-              tags and any password reset code they requested. Watch history is
-              kept.
+              {toDelete?.email}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

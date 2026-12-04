@@ -30,7 +30,7 @@ import {
 type Crumb = { label: string; href: string; tip: string };
 type NavItem = { label: string; href: string; tip: string };
 // Signed in, the account can open a menu instead of a page: the member's
-// name, then items such as 登出 (DropdownMenuItem children).
+// name, then items such as Sign out (DropdownMenuItem children).
 type AccountMenu = { label: string; tip: string; menu: React.ReactNode };
 // The build running: the short commit, the build time and the CD run.
 type Build = { sha?: string; time?: string; url?: string };
@@ -41,7 +41,7 @@ type Build = { sha?: string; time?: string; url?: string };
 // it keeps the corner's look.
 //   top left     where you are: breadcrumb back to the lab and the app
 //   top right    where you can go: this app's pages, then its actions (such
-//                as 搜尋 or 上傳, opening over any page), then the account
+//                as Search or Upload, opening over any page), then the account
 //                (登入 when signed out, the member's name when signed in).
 //                Below md the pages fold into one menu button; the actions
 //                and the account stay.
@@ -70,7 +70,7 @@ function AppShell({
   /** After the pages in the top right: buttons that work on any page, built
    * from cornerLinkClassName. */
   actions?: React.ReactNode;
-  /** Last in the top right: { label: "登入", href: "/sign-in" } signed out;
+  /** Last in the top right: { label: "Sign in", href: "/sign-in" } signed out;
    * signed in, the member's name linking to their page, or opening `menu`. */
   account?: NavItem | AccountMenu;
   corners?: Partial<

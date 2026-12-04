@@ -20,7 +20,7 @@ type ConfirmDialogProps = {
   open?: boolean
   onOpenChange?: (open: boolean) => void
   title: string
-  /** The verb on the confirm button: "刪除", "撤回". Never "確定". */
+  /** The verb on the confirm button, such as "Delete" or "Withdraw". Never "OK". */
   confirmLabel: string
   /** Shown while onConfirm runs; defaults to the verb + "中…". */
   pendingLabel?: string

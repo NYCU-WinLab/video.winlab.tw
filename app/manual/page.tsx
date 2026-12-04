@@ -52,12 +52,7 @@ export default function ManualPage() {
       }}
     >
       <div lang="zh-Hant" className="flex flex-col gap-8">
-        <section className="flex flex-col gap-2">
-          <h1 className="text-title font-medium">第一次登入</h1>
-          <p className="text-muted-foreground">
-            第一次使用要先用公司信箱設定密碼，之後就用這組密碼登入。
-          </p>
-        </section>
+        <h1 className="text-title font-medium">第一次登入</h1>
 
         <ol className="flex flex-col gap-12">
           {STEPS.map((step, i) => (

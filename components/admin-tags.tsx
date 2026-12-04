@@ -157,9 +157,8 @@ export function AdminTags({ tags }: { tags: AdminTagRow[] }) {
           <DialogHeader>
             <DialogTitle>Delete tag?</DialogTitle>
             <DialogDescription>
-              “{toDelete?.name}” is removed from {toDelete?.users ?? 0} user(s)
-              and {toDelete?.videos ?? 0} video(s). Videos left without any tag
-              become visible to everyone.
+              “{toDelete?.name}”: {toDelete?.users ?? 0} user(s),{" "}
+              {toDelete?.videos ?? 0} video(s). Untagged videos become public.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
