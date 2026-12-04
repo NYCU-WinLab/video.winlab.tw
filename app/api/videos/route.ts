@@ -6,7 +6,7 @@ import { davDelete, davPut } from "@/lib/nextcloud";
 import { videos } from "@/lib/schema";
 import { ensureThumbnail, probeDuration } from "@/lib/thumbnail";
 import { MAX_TITLE_LENGTH, MAX_UPLOAD_BYTES, MAX_UPLOAD_LABEL } from "@/lib/limits";
-import { submitTranscription } from "@/lib/transcribe";
+import { claimSubmit, submitTranscription } from "@/lib/transcribe";
 
 export const runtime = "nodejs";
 
@@ -117,6 +117,8 @@ export async function POST(req: Request) {
     await davDelete(filename).catch(() => {});
     throw err;
   }
+  // Claimed now, so a poll before after() runs sees the submit in flight.
+  claimSubmit(row.id);
   after(() => submitTranscription(row));
   after(async () => {
     const duration = await probeDuration(filename);
