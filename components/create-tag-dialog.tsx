@@ -30,11 +30,9 @@ export function CreateTagDialog() {
         setOpen(next);
       }}
     >
-      <DialogTrigger asChild>
-        <Button>
-          <Plus />
-          Create tag
-        </Button>
+      <DialogTrigger render={<Button />}>
+        <Plus />
+        Create tag
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>

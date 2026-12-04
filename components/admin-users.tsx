@@ -34,17 +34,24 @@ import {
 } from "@/components/ui/select";
 import {
   Table,
-  TableActionsCell,
-  TableActionsHead,
   TableBody,
   TableCell,
-  TableEmpty,
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/data-table";
+} from "@/components/ui/table";
+import {
+  TableActionsCell,
+  TableActionsHead,
+  TableEmpty,
+} from "@/components/table-note";
 import { formatDate } from "@/lib/format";
 import type { Tag } from "@/lib/schema";
+
+const ROLE_ITEMS = [
+  { value: "member", label: "Member" },
+  { value: "admin", label: "Admin" },
+];
 
 export type AdminUserRow = {
   email: string;
@@ -81,11 +88,13 @@ function SortableHead({
   const active = column === sortKey;
   return (
     <TableHead
-      aria-sort={active ? (direction === "asc" ? "ascending" : "descending") : "none"}
+      aria-sort={
+        active ? (direction === "asc" ? "ascending" : "descending") : "none"
+      }
     >
       <Button
         variant="ghost"
-        size="xs"
+
         className="-ml-2"
         onClick={() => onSort(column)}
       >
@@ -116,7 +125,10 @@ export function AdminUsers({
   const [toEdit, setToEdit] = useState<AdminUserRow | null>(null);
   const [toDelete, setToDelete] = useState<AdminUserRow | null>(null);
 
-  function run(work: () => Promise<{ ok: true } | { error: string }>, done: string) {
+  function run(
+    work: () => Promise<{ ok: true } | { error: string }>,
+    done: string,
+  ) {
     startTransition(async () => {
       const result = await work();
       if ("error" in result) {
@@ -202,16 +214,14 @@ export function AdminUsers({
               <TableCell>
                 {user.name ?? user.email}
                 {user.name && (
-                  <span className="block text-xs text-muted-foreground">
+                  <span className="block text-body text-muted-foreground">
                     {user.email}
                   </span>
                 )}
               </TableCell>
-              <TableCell label="Role">
+              <TableCell>
                 <div className="flex items-center gap-2 max-sm:justify-end">
-                  <Badge variant={user.role === "admin" ? "default" : "secondary"}>
-                    {user.role}
-                  </Badge>
+                  <Badge variant="outline">{user.role}</Badge>
                   {user.locked && (
                     <Badge
                       variant="outline"
@@ -222,7 +232,7 @@ export function AdminUsers({
                   )}
                 </div>
               </TableCell>
-              <TableCell label="Tags">
+              <TableCell>
                 <TagPicker
                   // remount when the server sends a different set, so the row
                   // never shows tags the Edit dialog has just changed
@@ -234,30 +244,29 @@ export function AdminUsers({
                   onSave={(tagIds) => setUserTags(user.email, tagIds)}
                 />
               </TableCell>
-              <TableCell label="Added" className="font-mono">
+              <TableCell className="font-mono">
                 {formatDate(user.createdAt)}
               </TableCell>
               <TableActionsCell>
                 <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="icon-xs"
-                      aria-label={`Actions for ${user.email}`}
-                      disabled={pending}
-                    >
-                      <MoreHorizontal />
-                    </Button>
+                  <DropdownMenuTrigger
+                    render={
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Actions for ${user.email}`}
+                        disabled={pending}
+                      />
+                    }
+                  >
+                    <MoreHorizontal />
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-40">
-                    <DropdownMenuItem onSelect={() => setToEdit(user)}>
+                    <DropdownMenuItem onClick={() => setToEdit(user)}>
                       Edit
                     </DropdownMenuItem>
                     {!user.locked && (
-                      <DropdownMenuItem
-                        variant="destructive"
-                        onSelect={() => setToDelete(user)}
-                      >
+                      <DropdownMenuItem onClick={() => setToDelete(user)}>
                         Delete
                       </DropdownMenuItem>
                     )}
@@ -291,8 +300,7 @@ export function AdminUsers({
           <DialogHeader>
             <DialogTitle>Remove user?</DialogTitle>
             <DialogDescription>
-              {toDelete?.email} loses access immediately, together with their tags
-              and any password reset code they requested. Watch history is kept.
+              {toDelete?.email}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -388,7 +396,8 @@ function EditUserDialog({
             <Label htmlFor="edit-user-role">Role</Label>
             <Select
               value={role}
-              onValueChange={setRole}
+              onValueChange={(v) => v && setRole(v)}
+              items={ROLE_ITEMS}
               disabled={pending || user?.locked}
             >
               <SelectTrigger id="edit-user-role" className="w-full">
@@ -400,25 +409,28 @@ function EditUserDialog({
               </SelectContent>
             </Select>
             {user?.locked && (
-              <p className="text-xs text-muted-foreground">
+              <p className="text-body text-muted-foreground">
                 This admin comes from server config, so the role is fixed.
               </p>
             )}
           </div>
           <div className="space-y-2">
             <Label>Tags</Label>
-            {tags.length === 0 && (
-              <p className="type-caption">No tags yet.</p>
-            )}
+            {tags.length === 0 && <p className="type-caption">No tags yet.</p>}
             {tags.map((tag) => (
               <div key={tag.id} className="flex items-center gap-2">
                 <Checkbox
                   id={`edit-user-tag-${tag.id}`}
                   checked={tagIds.includes(tag.id)}
-                  onCheckedChange={(checked) => toggleTag(tag.id, checked === true)}
+                  onCheckedChange={(checked) =>
+                    toggleTag(tag.id, checked === true)
+                  }
                   disabled={pending}
                 />
-                <Label htmlFor={`edit-user-tag-${tag.id}`} className="font-normal">
+                <Label
+                  htmlFor={`edit-user-tag-${tag.id}`}
+                  className="font-normal"
+                >
                   {tag.name}
                 </Label>
               </div>

@@ -1,23 +1,27 @@
+import { PageHeader } from "@/components/page-header";
+import { VideoShell } from "@/components/video-shell";
 import { asc, count, eq, sql } from "drizzle-orm";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
-import { AdminNav } from "@/components/admin-nav";
 import { LinkRow } from "@/components/link-row";
-import { SiteHeader } from "@/components/site-header";
-import { PageContainer } from "@/components/ui/page-container";
 import { UploadDialog } from "@/components/upload-dialog";
 import {
   Table,
   TableBody,
   TableCell,
-  TableEmpty,
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/data-table";
+} from "@/components/ui/table";
+import { TableEmpty } from "@/components/table-note";
 import { db } from "@/lib/db";
-import { formatBytes, formatCount, formatDate } from "@/lib/format";
+import {
+  formatBytes,
+  formatCount,
+  formatDate,
+  transcriptVariant,
+} from "@/lib/format";
 import { tags, videoTags, videos, watchProgress } from "@/lib/schema";
 import { describeJob, recentlySynced, syncPending } from "@/lib/transcribe";
 import { Badge } from "@/components/ui/badge";
@@ -44,7 +48,10 @@ export default async function AdminPage() {
     .innerJoin(tags, eq(tags.id, videoTags.tagId));
   const lockedTo = new Map<string, string[]>();
   for (const lock of locks) {
-    lockedTo.set(lock.videoId, [...(lockedTo.get(lock.videoId) ?? []), lock.name]);
+    lockedTo.set(lock.videoId, [
+      ...(lockedTo.get(lock.videoId) ?? []),
+      lock.name,
+    ]);
   }
 
   // Pull live status from transcribe for anything still pending; this also
@@ -56,13 +63,9 @@ export default async function AdminPage() {
   const statusOf = new Map(fresh.map((v) => [v.id, v.transcriptStatus]));
 
   return (
-    <>
-      <SiteHeader crumb="Admin" />
-      <PageContainer>
-        <div className="flex items-center justify-between gap-3">
-          <AdminNav current="/admin" />
-          <UploadDialog />
-        </div>
+    <VideoShell area="admin" layout="wide">
+      <div className="flex flex-col gap-8">
+        <PageHeader title="Videos" actions={<UploadDialog />} />
         <Table>
           <TableHeader>
             <TableRow>
@@ -82,28 +85,26 @@ export default async function AdminPage() {
                   <TableCell>
                     <Link
                       href={`/admin/videos/${video.id}`}
-                      className="rounded-sm outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+                      className="rounded-control outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
                     >
                       {video.title}
                     </Link>
                   </TableCell>
-                  <TableCell label="Viewers" className="font-mono">
+                  <TableCell className="font-mono">
                     {formatCount(viewers)}
                   </TableCell>
-                  <TableCell label="Transcript">
-                    <Badge
-                      variant={status === "error" ? "destructive" : "secondary"}
-                    >
+                  <TableCell>
+                    <Badge variant={transcriptVariant(status)}>
                       {describeJob(status, live.get(video.id))}
                     </Badge>
                   </TableCell>
-                  <TableCell label="Visible to" className="text-muted-foreground">
+                  <TableCell className="text-muted-foreground">
                     {lockedTo.get(video.id)?.join(", ") ?? "Everyone"}
                   </TableCell>
-                  <TableCell label="Size" className="font-mono">
+                  <TableCell className="font-mono">
                     {formatBytes(video.size)}
                   </TableCell>
-                  <TableCell label="Uploaded" className="font-mono">
+                  <TableCell className="font-mono">
                     {formatDate(video.createdAt)}
                   </TableCell>
                 </LinkRow>
@@ -114,7 +115,7 @@ export default async function AdminPage() {
             )}
           </TableBody>
         </Table>
-      </PageContainer>
-    </>
+      </div>
+    </VideoShell>
   );
 }

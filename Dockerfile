@@ -10,6 +10,10 @@ ENV NEXT_TELEMETRY_DISABLED=1
 RUN bun run build
 
 FROM node:24-slim
+# Baked in for the version corner; the commit comes from VIDEO_VERSION at
+# run time, since merging only retags the image built on the pull request.
+ARG BUILD_TIME BUILD_URL
+ENV BUILD_TIME=$BUILD_TIME BUILD_URL=$BUILD_URL
 # ffmpeg and ffprobe make the thumbnails.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ffmpeg \

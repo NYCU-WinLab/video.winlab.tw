@@ -36,14 +36,14 @@ export function TranscriptActions({
     <>
       <Button
         variant="ghost"
-        size="sm"
+
         disabled={busy}
         onClick={() => router.refresh()}
       >
         <RefreshCw className={busy ? "animate-spin" : undefined} />
         Refresh
       </Button>
-      <Button variant="outline" size="sm" disabled={busy} onClick={retry}>
+      <Button variant="outline" disabled={busy} onClick={retry}>
         {status === "error" || status === "none"
           ? "Generate transcript"
           : "Resubmit"}

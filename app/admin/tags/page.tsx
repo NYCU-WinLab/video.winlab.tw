@@ -1,11 +1,10 @@
+import { PageHeader } from "@/components/page-header";
+import { VideoShell } from "@/components/video-shell";
 import { asc, sql } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
-import { AdminNav } from "@/components/admin-nav";
 import { AdminTags, type AdminTagRow } from "@/components/admin-tags";
 import { CreateTagDialog } from "@/components/create-tag-dialog";
-import { SiteHeader } from "@/components/site-header";
-import { PageContainer } from "@/components/ui/page-container";
 import { db } from "@/lib/db";
 import { tags, userTags, videoTags } from "@/lib/schema";
 
@@ -16,7 +15,10 @@ export default async function AdminTagsPage() {
   if (!session?.user.isAdmin) redirect("/");
 
   const [tagRows, userLinks, videoLinks] = await Promise.all([
-    db.select().from(tags).orderBy(asc(sql`lower(${tags.name})`)),
+    db
+      .select()
+      .from(tags)
+      .orderBy(asc(sql`lower(${tags.name})`)),
     db.select().from(userTags),
     db.select().from(videoTags),
   ]);
@@ -28,15 +30,18 @@ export default async function AdminTagsPage() {
   }));
 
   return (
-    <>
-      <SiteHeader crumb="Admin / Tags" />
-      <PageContainer>
-        <div className="flex items-center justify-between gap-3">
-          <AdminNav current="/admin/tags" />
-          <CreateTagDialog />
-        </div>
+    <VideoShell
+      area="admin"
+      page={{
+        label: "Tags",
+        href: "/admin/tags",
+        tip: "",
+      }}
+    >
+      <div className="flex flex-col gap-8">
+        <PageHeader title="Tags" actions={<CreateTagDialog />} />
         <AdminTags tags={rows} />
-      </PageContainer>
-    </>
+      </div>
+    </VideoShell>
   );
 }

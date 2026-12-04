@@ -17,15 +17,17 @@ import {
 import { Input } from "@/components/ui/input";
 import {
   Table,
-  TableActionsCell,
-  TableActionsHead,
   TableBody,
   TableCell,
-  TableEmpty,
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/data-table";
+} from "@/components/ui/table";
+import {
+  TableActionsCell,
+  TableActionsHead,
+  TableEmpty,
+} from "@/components/table-note";
 import { formatCount, formatDate } from "@/lib/format";
 import type { Tag } from "@/lib/schema";
 
@@ -38,7 +40,10 @@ export function AdminTags({ tags }: { tags: AdminTagRow[] }) {
   const [draft, setDraft] = useState("");
   const [toDelete, setToDelete] = useState<AdminTagRow | null>(null);
 
-  function run(work: () => Promise<{ ok: true } | { error: string }>, done: string) {
+  function run(
+    work: () => Promise<{ ok: true } | { error: string }>,
+    done: string,
+  ) {
     startTransition(async () => {
       const result = await work();
       if ("error" in result) {
@@ -77,16 +82,18 @@ export function AdminTags({ tags }: { tags: AdminTagRow[] }) {
                       disabled={pending}
                     />
                     <Button
-                      size="icon-sm"
+                      size="icon"
                       variant="ghost"
                       aria-label="Save name"
                       disabled={pending}
-                      onClick={() => run(() => renameTag(tag.id, draft), "Tag renamed")}
+                      onClick={() =>
+                        run(() => renameTag(tag.id, draft), "Tag renamed")
+                      }
                     >
                       <Check />
                     </Button>
                     <Button
-                      size="icon-sm"
+                      size="icon"
                       variant="ghost"
                       aria-label="Cancel"
                       disabled={pending}
@@ -99,19 +106,19 @@ export function AdminTags({ tags }: { tags: AdminTagRow[] }) {
                   tag.name
                 )}
               </TableCell>
-              <TableCell label="Users" className="font-mono">
+              <TableCell className="font-mono">
                 {formatCount(tag.users)}
               </TableCell>
-              <TableCell label="Videos" className="font-mono">
+              <TableCell className="font-mono">
                 {formatCount(tag.videos)}
               </TableCell>
-              <TableCell label="Created" className="font-mono">
+              <TableCell className="font-mono">
                 {formatDate(tag.createdAt)}
               </TableCell>
               <TableActionsCell>
                 <div className="flex items-center gap-1">
                   <Button
-                    size="icon-xs"
+                    size="icon"
                     variant="ghost"
                     aria-label={`Rename ${tag.name}`}
                     disabled={pending}
@@ -123,7 +130,7 @@ export function AdminTags({ tags }: { tags: AdminTagRow[] }) {
                     <Pencil />
                   </Button>
                   <Button
-                    size="icon-xs"
+                    size="icon"
                     variant="ghost"
                     className="text-destructive"
                     aria-label={`Delete ${tag.name}`}
@@ -150,9 +157,8 @@ export function AdminTags({ tags }: { tags: AdminTagRow[] }) {
           <DialogHeader>
             <DialogTitle>Delete tag?</DialogTitle>
             <DialogDescription>
-              “{toDelete?.name}” is removed from {toDelete?.users ?? 0} user(s) and{" "}
-              {toDelete?.videos ?? 0} video(s). Videos left without any tag become
-              visible to everyone.
+              “{toDelete?.name}”: {toDelete?.users ?? 0} user(s),{" "}
+              {toDelete?.videos ?? 0} video(s)
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

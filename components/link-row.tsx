@@ -18,7 +18,7 @@ export function LinkRow({
   const router = useRouter();
   return (
     <TableRow
-      className="cursor-pointer focus-visible:bg-accent focus-visible:outline-none"
+      className="cursor-pointer focus-visible:bg-muted focus-visible:outline-none"
       tabIndex={0}
       onClick={(e) => {
         // Let real links (and modifier clicks on them) behave natively.
@@ -26,7 +26,8 @@ export function LinkRow({
         router.push(href);
       }}
       onKeyDown={(e) => {
-        if (e.key === "Enter" && e.target === e.currentTarget) router.push(href);
+        if (e.key === "Enter" && e.target === e.currentTarget)
+          router.push(href);
       }}
     >
       {children}
