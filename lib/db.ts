@@ -63,6 +63,11 @@ function createDb(): BetterSQLite3Database<typeof schema> {
       ALTER TABLE videos ADD COLUMN transcript_error TEXT;
     `);
   }
+  if (!videoCols.includes("transcript_idempotency_key")) {
+    sqlite.exec(
+      "ALTER TABLE videos ADD COLUMN transcript_idempotency_key TEXT;",
+    );
+  }
   sqlite.exec(`
     CREATE TABLE IF NOT EXISTS users (
       email TEXT PRIMARY KEY,
