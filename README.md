@@ -87,7 +87,9 @@ shown next to the player, clickable to seek.
   thumbnail, and submits the file to transcribe.winlab.tw. Set
   `TRANSCRIBE_SA_TOKEN` (transcribe service-account credential, `sa_…`);
   it is required for every submission, which carries an `Idempotency-Key` and
-  is retried up to 3 times (network error, 5xx, 409, 429) with that same key.
+  is tried up to 3 times in total (network error, 5xx, 409 with Retry-After,
+  429) with that same key. If a concurrency-cap 429 persists after the tries,
+  the video is marked error and an admin resubmits it.
   `TRANSCRIBE_TOKEN` (`tk_…`) is optional and read-only: a fallback for jobs
   submitted with it before the service account existed.
 - Thumbnails (`GET /api/thumb/:id`) are generated on first request with

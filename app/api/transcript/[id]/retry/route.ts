@@ -3,7 +3,7 @@ import { after } from "next/server";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { videos } from "@/lib/schema";
-import { submitTranscription } from "@/lib/transcribe";
+import { isSubmitting, submitTranscription } from "@/lib/transcribe";
 
 export const runtime = "nodejs";
 
@@ -17,6 +17,12 @@ export async function POST(
   }
 
   const { id } = await params;
+  if (isSubmitting(id)) {
+    return Response.json(
+      { error: "submit already in progress" },
+      { status: 409 },
+    );
+  }
   const [video] = await db.select().from(videos).where(eq(videos.id, id));
   if (!video) return Response.json({ error: "not found" }, { status: 404 });
 

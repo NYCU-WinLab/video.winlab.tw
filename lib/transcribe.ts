@@ -1,6 +1,6 @@
 import { Readable } from "node:stream";
 import { lastSyncAt } from "./sync-state";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { db } from "./db";
 import { davGet } from "./nextcloud";
 import { transcriptSegments, videos, type Video } from "./schema";
@@ -29,6 +29,9 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const MAX_SUBMIT_TRIES = 3;
 const MAX_RETRY_WAIT_MS = 30_000;
+let warnedSa401 = false;
+/** Videos with a submit in flight in this process. */
+const submitting = new Set<string>();
 
 /** Retry-After header (seconds) in ms, capped; `fallbackMs` if absent. */
 function retryAfterMs(res: Response, fallbackMs: number) {
@@ -53,13 +56,29 @@ async function readWithFallback(
   if (tk) attempts.push(bearer(tk));
   if (hasOwnerToken || attempts.length === 0) attempts.push({});
   let res!: Response;
+  let saw404 = false;
   for (let i = 0; i < attempts.length; i++) {
     res = await fetch(url, {
       headers: attempts[i],
       signal: AbortSignal.timeout(timeoutMs),
     });
-    if (res.status !== 404 || i === attempts.length - 1) return res;
+    if (sa && i === 0 && res.status === 401 && !warnedSa401) {
+      warnedSa401 = true;
+      console.warn(
+        "transcribe rejected the TRANSCRIBE_SA_TOKEN credential (401); it may be revoked",
+      );
+    }
+    if (res.status === 404) saw404 = true;
+    const fallThrough =
+      res.status === 404 || res.status === 401 || res.status === 403;
+    if (!fallThrough || i === attempts.length - 1) break;
     await res.body?.cancel();
+  }
+  // Every attempt was 404/401/403 and at least one said 404: report 404 so the
+  // caller treats the job as not found rather than as a credential problem.
+  if (saw404 && (res.status === 401 || res.status === 403)) {
+    await res.body?.cancel();
+    return new Response(null, { status: 404 });
   }
   return res;
 }
@@ -113,9 +132,8 @@ async function postJobOnce(
     yield tail;
   }
 
-  let res: Response;
   try {
-    res = await fetch(`${baseUrl()}/api/jobs`, {
+    const res = await fetch(`${baseUrl()}/api/jobs`, {
       method: "POST",
       headers: {
         ...bearer(token),
@@ -126,32 +144,45 @@ async function postJobOnce(
       // @ts-expect-error duplex is required by undici for streaming bodies
       duplex: "half",
     });
+    if (!res.ok) {
+      const text = await res.text();
+      const msg = `transcribe submit failed: ${res.status} ${text}`;
+      // 409 is only transient (reservation contention) when it says when to retry.
+      if (res.status === 409 && res.headers.has("retry-after")) {
+        throw new RetryableSubmitError(msg, retryAfterMs(res, 1000));
+      }
+      if (res.status === 429) {
+        throw new RetryableSubmitError(msg, retryAfterMs(res, 5000));
+      }
+      if (res.status >= 500) {
+        throw new RetryableSubmitError(msg, retryAfterMs(res, 1000));
+      }
+      throw new Error(msg);
+    }
+    // Inside the try: a failed body read retries with the same key and the
+    // server replays the job.
+    return (await res.json()) as JobCreate;
   } catch (err) {
+    if (err instanceof RetryableSubmitError || !isNetworkError(err)) throw err;
     throw new RetryableSubmitError(
       `transcribe submit failed: ${err instanceof Error ? err.message : String(err)}`,
       1000,
     );
   }
-  if (!res.ok) {
-    const text = await res.text();
-    const msg = `transcribe submit failed: ${res.status} ${text}`;
-    if (res.status === 409) {
-      throw new RetryableSubmitError(msg, retryAfterMs(res, 1000));
-    }
-    if (res.status === 429) {
-      throw new RetryableSubmitError(msg, retryAfterMs(res, 5000));
-    }
-    if (res.status >= 500) throw new RetryableSubmitError(msg, 1000);
-    throw new Error(msg);
-  }
-  return (await res.json()) as JobCreate;
 }
+
+/** Errors thrown by fetch itself or by reading a response body (not our own
+ * deliberate non-retryable `Error`s, which carry the "submit failed" prefix). */
+const isNetworkError = (err: unknown) =>
+  !(err instanceof Error && err.message.startsWith("transcribe submit failed:"));
 
 /** Stream the video out of Nextcloud into a multipart POST to the
  * transcribe service, and mark the video pending/error accordingly.
  * One Idempotency-Key per call: retries within the call reuse it, so
  * transcribe never creates a second job; a later resubmit gets a new key. */
 export async function submitTranscription(video: Video) {
+  submitting.add(video.id);
+  let idempotencyKey = "(none)";
   try {
     const token = saToken();
     if (!token) {
@@ -159,7 +190,7 @@ export async function submitTranscription(video: Video) {
         "TRANSCRIBE_SA_TOKEN is not set; cannot submit to transcribe",
       );
     }
-    const idempotencyKey = `video:${video.id}:${crypto.randomUUID()}`;
+    idempotencyKey = `video:${video.id}:${crypto.randomUUID()}`;
     let job: JobCreate | null = null;
     for (let attempt = 1; !job; attempt++) {
       try {
@@ -184,15 +215,20 @@ export async function submitTranscription(video: Video) {
       })
       .where(eq(videos.id, video.id));
   } catch (err) {
+    const message = `${err instanceof Error ? err.message : String(err)} [Idempotency-Key ${idempotencyKey}]`;
+    console.error(`transcribe submit failed for ${video.id}: ${message}`);
+    // Never overwrite a row that already got a job id (concurrent success).
     await db
       .update(videos)
-      .set({
-        transcriptStatus: "error",
-        transcriptError: err instanceof Error ? err.message : String(err),
-      })
-      .where(eq(videos.id, video.id));
+      .set({ transcriptStatus: "error", transcriptError: message })
+      .where(and(eq(videos.id, video.id), isNull(videos.transcriptJobId)));
+  } finally {
+    submitting.delete(video.id);
   }
 }
+
+/** True while a submit for this video is running in this process. */
+export const isSubmitting = (id: string) => submitting.has(id);
 
 export type JobLive = {
   stage: string;
@@ -240,6 +276,7 @@ export function refreshTranscription(video: Video): Promise<JobLive | null> {
 
 async function refreshOnce(video: Video): Promise<JobLive | null> {
   if (!hasJob(video)) {
+    if (submitting.has(video.id)) return null; // submit still running
     await db
       .update(videos)
       .set({
