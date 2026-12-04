@@ -27,14 +27,7 @@ export default async function LoginPage({
   return (
     <VideoShell layout="spotlight">
       <div className="mx-auto flex w-full max-w-sm flex-col gap-6">
-        <div className="flex flex-col gap-2 text-center">
-          <h1 className="text-title font-medium">WinLab Video</h1>
-          <p className="text-muted-foreground">
-            {keycloakEnabled
-              ? "Sign in with WinLab, your password, a passkey or Google."
-              : "Sign in with your password, a passkey or Google."}
-          </p>
-        </div>
+        <h1 className="text-center text-title font-medium">WinLab Video</h1>
         {message && (
           <p
             role="alert"

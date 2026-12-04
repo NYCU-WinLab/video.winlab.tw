@@ -9,17 +9,17 @@ const ADMIN_PAGES = [
   {
     label: "Videos",
     href: "/admin",
-    tip: "Upload, transcripts and who can see each video",
+    tip: "All uploads",
   },
   {
     label: "Users",
     href: "/admin/users",
-    tip: "Who can sign in, and their tags",
+    tip: "Accounts",
   },
   {
     label: "Tags",
     href: "/admin/tags",
-    tip: "Groups that lock videos to their members",
+    tip: "Video groups",
   },
 ];
 
@@ -81,7 +81,7 @@ export async function VideoShell({
           : {
               label: "Sign in",
               href: "/login",
-              tip: "Password, passkey, WinLab or Google",
+              tip: "Sign-in page",
             }
       }
     >
