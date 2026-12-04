@@ -54,6 +54,8 @@ export default async function WatchPage({
     >
       <WatchView
         videoId={video.id}
+        title={video.title}
+        createdAt={video.createdAt}
         src={`/api/stream/${video.id}`}
         initialPosition={progress?.position ?? 0}
         isAdmin={session?.user.isAdmin ?? false}

@@ -23,7 +23,7 @@ export function useLibraryQuery() {
 }
 
 /** Filters the library as you type; it never leaves the page. */
-export function LibraryToolbar() {
+export function LibraryToolbar({ className }: { className?: string }) {
   const { query, setQuery } = useLibraryQuery();
   return (
     <Input
@@ -32,7 +32,7 @@ export function LibraryToolbar() {
       value={query}
       onChange={(e) => setQuery(e.target.value)}
       placeholder="Search"
-      className="w-48 sm:w-72"
+      className={className}
     />
   );
 }

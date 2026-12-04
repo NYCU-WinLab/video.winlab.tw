@@ -106,10 +106,19 @@ function AppShell({
           <nav aria-label="位置" className="flex items-center gap-2">
             {breadcrumb.map((crumb, index) => {
               const last = index === breadcrumb.length - 1;
+              // A phone shows only the last two crumbs, so a deep page never
+              // runs into the top-right corner.
+              const early = index < breadcrumb.length - 2;
               return (
                 <React.Fragment key={crumb.href}>
                   {index > 0 && (
-                    <span aria-hidden className="text-muted-foreground">
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "text-muted-foreground",
+                        index < breadcrumb.length - 1 && "hidden sm:inline",
+                      )}
+                    >
                       /
                     </span>
                   )}
@@ -121,12 +130,13 @@ function AppShell({
                       className={cn(
                         cornerLinkClassName,
                         last && "text-foreground",
+                        early && "hidden sm:inline-flex",
                       )}
                     >
                       {/* A long page name (a video title) truncates so it
                           never runs into the top-right corner on a phone. */}
                       <span
-                        className={cn(last && "max-w-32 truncate sm:max-w-md")}
+                        className={cn(last && "max-w-28 truncate sm:max-w-md")}
                       >
                         {crumb.label}
                       </span>

@@ -41,6 +41,8 @@ export type Segment = {
 
 type Props = {
   videoId: string;
+  title: string;
+  createdAt: number;
   src: string;
   initialPosition: number;
   isAdmin: boolean;
@@ -61,6 +63,8 @@ function formatTimestamp(seconds: number) {
 
 export function WatchView({
   videoId,
+  title,
+  createdAt,
   src,
   initialPosition,
   isAdmin,
@@ -139,14 +143,24 @@ export function WatchView({
     // bands, so the player and the transcript share one height and the page
     // never scrolls.
     <div className="flex flex-col gap-6 lg:fixed lg:inset-x-4 lg:top-24 lg:bottom-24 lg:flex-row">
-      <div className="relative aspect-video w-full min-w-0 overflow-hidden rounded-control bg-muted lg:max-h-full lg:flex-1 lg:self-start">
-        <VideoPlayer
-          videoId={videoId}
-          src={src}
-          initialPosition={initialPosition}
-          onTimeChange={setCurrentTime}
-          registerSeek={registerSeek}
-        />
+      <div className="flex min-w-0 flex-col gap-4 lg:flex-1 lg:self-center">
+        <div className="relative aspect-video w-full overflow-hidden rounded-control bg-muted">
+          <VideoPlayer
+            videoId={videoId}
+            src={src}
+            initialPosition={initialPosition}
+            onTimeChange={setCurrentTime}
+            registerSeek={registerSeek}
+          />
+        </div>
+        <div>
+          <h1 className="text-title font-medium">{title}</h1>
+          <p className="font-mono text-muted-foreground">
+            {new Date(createdAt).toLocaleDateString("en-US", {
+              dateStyle: "medium",
+            })}
+          </p>
+        </div>
       </div>
 
       <aside className="flex h-96 min-h-0 flex-col gap-2 lg:h-full lg:w-104 lg:shrink-0">

@@ -1,7 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { auth } from "@/auth";
 import { LibraryProvider, LibraryToolbar } from "@/components/library-toolbar";
-import { PageHeader } from "@/components/page-header";
 import { VideoShell } from "@/components/video-shell";
 import { VideoLibrary, type LibraryItem } from "@/components/video-library";
 import { viewableVideoIds } from "@/lib/access";
@@ -44,13 +43,18 @@ export default async function HomePage() {
     }));
 
   return (
-    <VideoShell layout="wide">
-      <LibraryProvider>
+    <LibraryProvider>
+      {/* Search sits in the top-right corner; on a phone the corner is
+          full, so it opens the page instead. */}
+      <VideoShell
+        layout="wide"
+        actions={<LibraryToolbar className="hidden h-8 w-64 sm:block" />}
+      >
         <div className="flex flex-col gap-8">
-          <PageHeader title="Videos" actions={<LibraryToolbar />} />
+          <LibraryToolbar className="sm:hidden" />
           <VideoLibrary items={items} />
         </div>
-      </LibraryProvider>
-    </VideoShell>
+      </VideoShell>
+    </LibraryProvider>
   );
 }

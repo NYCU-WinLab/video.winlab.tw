@@ -30,11 +30,14 @@ export async function VideoShell({
   page,
   area = "main",
   layout,
+  actions,
   children,
 }: {
   page?: Crumb;
   area?: "main" | "admin";
   layout?: "column" | "spotlight" | "wide";
+  /** Controls for this page in the top right, before the account. */
+  actions?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const session = await auth();
@@ -59,6 +62,7 @@ export async function VideoShell({
       layout={layout}
       breadcrumb={breadcrumb}
       nav={nav}
+      actions={actions}
       build={runningBuild()}
       account={
         session
