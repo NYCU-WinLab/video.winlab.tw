@@ -1,6 +1,6 @@
 import { Readable } from "node:stream";
 import { lastSyncAt } from "./sync-state";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, or } from "drizzle-orm";
 import { db } from "./db";
 import { davGet } from "./nextcloud";
 import { transcriptSegments, videos, type Video } from "./schema";
@@ -76,8 +76,7 @@ async function readWithFallback(
   if (tk) attempts.push(bearer(tk));
   if (hasOwnerToken || attempts.length === 0) attempts.push({});
   let res!: Response;
-  let saw404 = false;
-  let saRejected = false;
+  let rejected = false;
   for (let i = 0; i < attempts.length; i++) {
     res = await fetch(url, {
       headers: attempts[i],
@@ -89,29 +88,21 @@ async function readWithFallback(
         "transcribe rejected the TRANSCRIBE_SA_TOKEN credential (401); it may be revoked",
       );
     }
-    if (sa && i === 0 && (res.status === 401 || res.status === 403))
-      saRejected = true;
-    if (res.status === 404) saw404 = true;
+    if (res.status === 401 || res.status === 403) rejected = true;
     const fallThrough =
       res.status === 404 || res.status === 401 || res.status === 403;
     if (!fallThrough || i === attempts.length - 1) break;
     await res.body?.cancel();
   }
-  // The service account was refused (revoked, expired, missing scope): its
-  // own jobs are invisible to the fallbacks, so a 404 from them proves
-  // nothing. Report a transient failure and keep the row pending.
+  // A refused credential (revoked, expired, missing scope) cannot see its own
+  // jobs, so a 404 from another credential proves nothing. Only a 404 from
+  // every attempt means the job is gone; otherwise keep the row pending.
   if (
-    saRejected &&
+    rejected &&
     (res.status === 404 || res.status === 401 || res.status === 403)
   ) {
     await res.body?.cancel();
     return new Response(null, { status: 503 });
-  }
-  // Every attempt was 404/401/403 and at least one said 404: report 404 so the
-  // caller treats the job as not found rather than as a credential problem.
-  if (saw404 && (res.status === 401 || res.status === 403)) {
-    await res.body?.cancel();
-    return new Response(null, { status: 404 });
   }
   return res;
 }
@@ -347,7 +338,10 @@ async function refreshOnce(video: Video): Promise<JobLive | null> {
         and(
           eq(videos.id, video.id),
           eq(videos.transcriptStatus, "pending"),
-          isNull(videos.transcriptJobId),
+          or(
+            isNull(videos.transcriptJobId),
+            eq(videos.transcriptJobId, "undefined"),
+          ),
         ),
       );
     return null;
@@ -425,6 +419,13 @@ async function refreshOnce(video: Video): Promise<JobLive | null> {
   // better-sqlite3 transactions are synchronous: everything inside runs
   // atomically, so a crash mid-import can never leave a half-written set.
   db.transaction((tx) => {
+    // A resubmit since this refresh read the row owns it now: keep its state.
+    const current = tx
+      .select({ id: videos.id })
+      .from(videos)
+      .where(sameJob(video))
+      .get();
+    if (!current) return;
     tx.delete(transcriptSegments)
       .where(eq(transcriptSegments.videoId, video.id))
       .run();
@@ -435,7 +436,7 @@ async function refreshOnce(video: Video): Promise<JobLive | null> {
     }
     tx.update(videos)
       .set({ transcriptStatus: "done", transcriptError: null })
-      .where(eq(videos.id, video.id))
+      .where(sameJob(video))
       .run();
   });
   return live;
