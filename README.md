@@ -85,9 +85,11 @@ shown next to the player, clickable to seek.
   Nextcloud at `files/video-svc/videos/<id>-<name>`, records metadata in
   SQLite, then in the background probes the duration with ffprobe, renders a
   thumbnail, and submits the file to transcribe.winlab.tw. Set
-  `TRANSCRIBE_TOKEN` to submit as a service caller (larger caps, three
-  concurrent jobs); otherwise submissions are anonymous and limited to one
-  job at a time per IP.
+  `TRANSCRIBE_SA_TOKEN` (transcribe service-account credential, `sa_…`);
+  it is required for every submission, which carries an `Idempotency-Key` and
+  is retried up to 3 times (network error, 5xx, 409, 429) with that same key.
+  `TRANSCRIBE_TOKEN` (`tk_…`) is optional and read-only: a fallback for jobs
+  submitted with it before the service account existed.
 - Thumbnails (`GET /api/thumb/:id`) are generated on first request with
   ffmpeg reading straight from WebDAV and cached as JPEG under `THUMB_DIR`.
   A failed render is remembered for 24 h so a broken file cannot spawn

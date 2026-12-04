@@ -11,15 +11,57 @@ const baseUrl = () =>
     "",
   );
 
-/** Optional transcribe app token (`tk_…`). With it every call is made as a
- * service caller: higher upload/duration caps, 3 concurrent jobs instead of
- * the anonymous 1, and jobs are owned by the token's account, so transcribe
- * returns no per-job owner_token and reads must carry the bearer instead. */
-const serviceToken = () => process.env.TRANSCRIBE_TOKEN?.trim() || null;
+/** Transcribe service-account credential (`sa_<uuid>.<secret>`). Required for
+ * every new submission. Jobs it creates are owned by the account, so transcribe
+ * returns no per-job owner_token and reads must carry this bearer. */
+const saToken = () => process.env.TRANSCRIBE_SA_TOKEN?.trim() || null;
 
-function authHeaders(): Record<string, string> {
-  const token = serviceToken();
-  return token ? { Authorization: `Bearer ${token}` } : {};
+/** Legacy personal app token (`tk_…`). Read-only fallback for jobs that were
+ * submitted with it before the service account existed. Remove it (and the 404
+ * fallback in `readWithFallback`) once no tk_ jobs are pending. */
+const legacyToken = () => process.env.TRANSCRIBE_TOKEN?.trim() || null;
+
+const bearer = (token: string): Record<string, string> => ({
+  Authorization: `Bearer ${token}`,
+});
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+const MAX_SUBMIT_TRIES = 3;
+const MAX_RETRY_WAIT_MS = 30_000;
+
+/** Retry-After header (seconds) in ms, capped; `fallbackMs` if absent. */
+function retryAfterMs(res: Response, fallbackMs: number) {
+  const secs = Number(res.headers.get("retry-after"));
+  return Number.isFinite(secs) && secs > 0
+    ? Math.min(secs * 1000, MAX_RETRY_WAIT_MS)
+    : fallbackMs;
+}
+
+/** GET with the service account; on 404 retry with the legacy tk_ token when
+ * configured, then (for legacy anonymous jobs that carry an owner_token)
+ * without a bearer. */
+async function readWithFallback(
+  url: string,
+  hasOwnerToken: boolean,
+  timeoutMs: number,
+): Promise<Response> {
+  const attempts: Record<string, string>[] = [];
+  const sa = saToken();
+  const tk = legacyToken();
+  if (sa) attempts.push(bearer(sa));
+  if (tk) attempts.push(bearer(tk));
+  if (hasOwnerToken || attempts.length === 0) attempts.push({});
+  let res!: Response;
+  for (let i = 0; i < attempts.length; i++) {
+    res = await fetch(url, {
+      headers: attempts[i],
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (res.status !== 404 || i === attempts.length - 1) return res;
+    await res.body?.cancel();
+  }
+  return res;
 }
 
 type JobCreate = { job_id: string; owner_token: string | null };
@@ -32,47 +74,106 @@ type Transcript = {
   segments: { start: number; end: number; text: string; speaker?: string }[];
 };
 
-/** Stream the video out of Nextcloud into a multipart POST to the
- * transcribe service, and mark the video pending/error accordingly. */
-export async function submitTranscription(video: Video) {
+/** Retryable submit failure: the same Idempotency-Key is reused next try. */
+class RetryableSubmitError extends Error {
+  constructor(
+    message: string,
+    readonly waitMs: number,
+  ) {
+    super(message);
+  }
+}
+
+/** One multipart POST, re-streaming the file from Nextcloud (a streamed body
+ * cannot be replayed). Throws RetryableSubmitError for network errors, 5xx,
+ * 409 and 429; any other failure throws a plain Error. */
+async function postJobOnce(
+  video: Video,
+  token: string,
+  idempotencyKey: string,
+): Promise<JobCreate> {
+  const upstream = await davGet(video.filename);
+  if (!upstream.ok || !upstream.body) {
+    throw new Error(`WebDAV GET failed: ${upstream.status}`);
+  }
+
+  const boundary = "----winlabvideo" + crypto.randomUUID().replace(/-/g, "");
+  const enc = new TextEncoder();
+  const head = enc.encode(
+    `--${boundary}\r\n` +
+      `Content-Disposition: form-data; name="file"; filename="${video.filename}"\r\n` +
+      `Content-Type: ${video.mimeType}\r\n\r\n`,
+  );
+  const tail = enc.encode(`\r\n--${boundary}--\r\n`);
+  // Node's web ReadableStream is async-iterable at runtime; TS lib.dom doesn't know.
+  const fileBody = upstream.body as unknown as AsyncIterable<Uint8Array>;
+  async function* concat() {
+    yield head;
+    for await (const chunk of fileBody) yield chunk;
+    yield tail;
+  }
+
+  let res: Response;
   try {
-    const upstream = await davGet(video.filename);
-    if (!upstream.ok || !upstream.body) {
-      throw new Error(`WebDAV GET failed: ${upstream.status}`);
-    }
-
-    const boundary =
-      "----winlabvideo" + crypto.randomUUID().replace(/-/g, "");
-    const enc = new TextEncoder();
-    const head = enc.encode(
-      `--${boundary}\r\n` +
-        `Content-Disposition: form-data; name="file"; filename="${video.filename}"\r\n` +
-        `Content-Type: ${video.mimeType}\r\n\r\n`,
-    );
-    const tail = enc.encode(`\r\n--${boundary}--\r\n`);
-    // Node's web ReadableStream is async-iterable at runtime; TS lib.dom doesn't know.
-    const fileBody = upstream.body as unknown as AsyncIterable<Uint8Array>;
-    async function* concat() {
-      yield head;
-      for await (const chunk of fileBody) yield chunk;
-      yield tail;
-    }
-
-    const res = await fetch(`${baseUrl()}/api/jobs`, {
+    res = await fetch(`${baseUrl()}/api/jobs`, {
       method: "POST",
       headers: {
-        ...authHeaders(),
+        ...bearer(token),
+        "Idempotency-Key": idempotencyKey,
         "Content-Type": `multipart/form-data; boundary=${boundary}`,
       },
       body: Readable.toWeb(Readable.from(concat())) as ReadableStream,
       // @ts-expect-error duplex is required by undici for streaming bodies
       duplex: "half",
     });
-    if (!res.ok) {
-      const text = await res.text();
-      throw new Error(`transcribe submit failed: ${res.status} ${text}`);
+  } catch (err) {
+    throw new RetryableSubmitError(
+      `transcribe submit failed: ${err instanceof Error ? err.message : String(err)}`,
+      1000,
+    );
+  }
+  if (!res.ok) {
+    const text = await res.text();
+    const msg = `transcribe submit failed: ${res.status} ${text}`;
+    if (res.status === 409) {
+      throw new RetryableSubmitError(msg, retryAfterMs(res, 1000));
     }
-    const job = (await res.json()) as JobCreate;
+    if (res.status === 429) {
+      throw new RetryableSubmitError(msg, retryAfterMs(res, 5000));
+    }
+    if (res.status >= 500) throw new RetryableSubmitError(msg, 1000);
+    throw new Error(msg);
+  }
+  return (await res.json()) as JobCreate;
+}
+
+/** Stream the video out of Nextcloud into a multipart POST to the
+ * transcribe service, and mark the video pending/error accordingly.
+ * One Idempotency-Key per call: retries within the call reuse it, so
+ * transcribe never creates a second job; a later resubmit gets a new key. */
+export async function submitTranscription(video: Video) {
+  try {
+    const token = saToken();
+    if (!token) {
+      throw new Error(
+        "TRANSCRIBE_SA_TOKEN is not set; cannot submit to transcribe",
+      );
+    }
+    const idempotencyKey = `video:${video.id}:${crypto.randomUUID()}`;
+    let job: JobCreate | null = null;
+    for (let attempt = 1; !job; attempt++) {
+      try {
+        job = await postJobOnce(video, token, idempotencyKey);
+      } catch (err) {
+        if (!(err instanceof RetryableSubmitError)) throw err;
+        if (attempt >= MAX_SUBMIT_TRIES) {
+          throw new Error(
+            `${err.message} (gave up after ${MAX_SUBMIT_TRIES} tries)`,
+          );
+        }
+        await sleep(err.waitMs);
+      }
+    }
     await db
       .update(videos)
       .set({
@@ -101,13 +202,13 @@ export type JobLive = {
 
 /** Job ids are only valid when the submit response actually carried one;
  * an older API version left the literal string "undefined" behind. A job
- * is reachable with its per-job owner token, or with the service token when
- * one is configured (service-submitted jobs never get an owner token). */
+ * is reachable with its per-job owner token, or with a configured service
+ * credential (service-submitted jobs never get an owner token). */
 export function hasJob(video: Pick<Video, "transcriptJobId" | "transcriptToken">) {
   return (
     !!video.transcriptJobId &&
     video.transcriptJobId !== "undefined" &&
-    (!!video.transcriptToken || serviceToken() !== null)
+    (!!video.transcriptToken || saToken() !== null || legacyToken() !== null)
   );
 }
 
@@ -153,10 +254,11 @@ async function refreshOnce(video: Video): Promise<JobLive | null> {
     : "";
   let res: Response;
   try {
-    res = await fetch(`${baseUrl()}/api/jobs/${video.transcriptJobId}${qs}`, {
-      headers: authHeaders(),
-      signal: AbortSignal.timeout(8000),
-    });
+    res = await readWithFallback(
+      `${baseUrl()}/api/jobs/${video.transcriptJobId}${qs}`,
+      !!video.transcriptToken,
+      8000,
+    );
   } catch {
     return null; // transcribe unreachable; try again next poll
   }
@@ -195,9 +297,10 @@ async function refreshOnce(video: Video): Promise<JobLive | null> {
 
   let trRes: Response;
   try {
-    trRes = await fetch(
+    trRes = await readWithFallback(
       `${baseUrl()}/api/jobs/${video.transcriptJobId}/transcript.json${qs}`,
-      { headers: authHeaders(), signal: AbortSignal.timeout(30_000) },
+      !!video.transcriptToken,
+      30_000,
     );
   } catch {
     return live;
