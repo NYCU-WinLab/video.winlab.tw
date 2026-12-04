@@ -49,7 +49,7 @@ export default async function WatchPage({
       page={{
         label: video.title,
         href: `/watch/${video.id}`,
-        tip: "This video",
+        tip: video.title,
       }}
     >
       <WatchView

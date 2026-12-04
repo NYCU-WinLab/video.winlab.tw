@@ -46,7 +46,7 @@ export async function VideoShell({
     { label: "WinLab", href: "https://portal.winlab.tw", tip: "WinLab portal" },
     { label: "Video", href: "/", tip: "All videos" },
     ...(area === "admin"
-      ? [{ label: "Admin", href: "/admin", tip: "Admin" }]
+      ? [{ label: "Admin", href: "/admin", tip: "Videos, Users, Tags" }]
       : []),
     ...(page ? [page] : []),
   ];
@@ -54,7 +54,7 @@ export async function VideoShell({
     area === "admin"
       ? ADMIN_PAGES
       : isAdmin
-        ? [{ label: "Admin", href: "/admin", tip: "Admin" }]
+        ? [{ label: "Admin", href: "/admin", tip: "Videos, Users, Tags" }]
         : [];
 
   return (
@@ -81,7 +81,7 @@ export async function VideoShell({
           : {
               label: "Sign in",
               href: "/login",
-              tip: "Sign-in page",
+              tip: "Members only",
             }
       }
     >
