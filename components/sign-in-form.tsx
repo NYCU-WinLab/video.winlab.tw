@@ -174,8 +174,8 @@ export function SignInForm({
       setMode("set-password");
       setNote(
         data.dev
-          ? "Mail is not configured here, the code is in the server log."
-          : `Code sent to ${email}. It expires in 10 minutes.`,
+          ? "Dev mode: code in the server log"
+          : `Code sent to ${email}`,
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not send a code");
@@ -208,7 +208,7 @@ export function SignInForm({
       });
       if (result?.error) {
         setMode("password");
-        setNote("Password saved. Sign in with it now.");
+        setNote("Password saved");
         return;
       }
       router.push("/");
@@ -389,7 +389,7 @@ export function SignInForm({
           </div>
           {feedback}
           <Button type="submit" className="w-full" disabled={busy}>
-            {busy ? "Saving…" : "Save password and sign in"}
+            {busy ? "Saving…" : "Save"}
           </Button>
           <Button
             type="button"

@@ -30,9 +30,9 @@ const STEPS = [
   },
   {
     title: "填驗證碼並設定密碼",
-    body: "回到網頁，填入驗證碼，新密碼填兩次，按 Save password and sign in。",
+    body: "回到網頁，填入驗證碼，新密碼填兩次，按 Save。",
     image: "/manual/4-set-password.webp",
-    alt: "驗證碼、New password、Confirm new password 欄位與 Save password and sign in 按鈕",
+    alt: "驗證碼、New password、Confirm new password 欄位與 Save 按鈕",
   },
   {
     title: "之後直接用密碼登入",
@@ -48,7 +48,7 @@ export default function ManualPage() {
       page={{
         label: "第一次登入",
         href: "/manual",
-        tip: "How to set a password",
+        tip: "Guide",
       }}
     >
       <div lang="zh-Hant" className="flex flex-col gap-8">

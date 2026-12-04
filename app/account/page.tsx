@@ -31,7 +31,7 @@ export default async function AccountPage() {
       page={{
         label: "Account",
         href: "/account",
-        tip: "Password and passkeys",
+        tip: "Account",
       }}
     >
       <div className="flex flex-col gap-8">

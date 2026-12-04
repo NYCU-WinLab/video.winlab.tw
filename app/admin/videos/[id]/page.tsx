@@ -72,7 +72,7 @@ export default async function AdminVideoPage({
       page={{
         label: video.title,
         href: `/admin/videos/${video.id}`,
-        tip: "This video's settings and viewers",
+        tip: "Settings",
       }}
     >
       <div className="flex flex-col gap-8">
