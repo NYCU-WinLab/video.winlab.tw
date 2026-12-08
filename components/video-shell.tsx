@@ -1,7 +1,8 @@
-import { auth, signOut } from "@/auth";
+import { auth } from "@/auth";
 import { AppShell } from "@/components/app-shell";
 import { AccountMenu } from "@/components/account-menu";
 import { runningBuild } from "@/lib/build";
+import { signOutEverywhere } from "@/lib/sign-out";
 
 type Crumb = { label: string; href: string; tip: string };
 
@@ -71,10 +72,7 @@ export async function VideoShell({
               tip: session.user.email ?? "",
               menu: (
                 <AccountMenu
-                  signOutAction={async () => {
-                    "use server";
-                    await signOut({ redirectTo: "/login" });
-                  }}
+                  signOutAction={signOutEverywhere}
                 />
               ),
             }
