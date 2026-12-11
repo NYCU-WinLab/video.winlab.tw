@@ -16,11 +16,6 @@ const baseUrl = () =>
  * returns no per-job owner_token and reads must carry this bearer. */
 const saToken = () => usable(process.env.TRANSCRIBE_SA_TOKEN);
 
-/** Legacy personal app token (`tk_…`). Read-only fallback for jobs that were
- * submitted with it before the service account existed. Remove it (and the 404
- * fallback in `readWithFallback`) once no tk_ jobs are pending. */
-const legacyToken = () => usable(process.env.TRANSCRIBE_TOKEN);
-
 /** A credential goes into a header only when it is printable ASCII without
  * spaces. Otherwise fetch rejects the header and echoes the whole value in its
  * error message, which would reach logs and the stored transcript error. */
@@ -64,9 +59,8 @@ function retryAfterMs(res: Response, fallbackMs: number) {
     : fallbackMs;
 }
 
-/** GET with the service account; on 404 retry with the legacy tk_ token when
- * configured, then (for legacy anonymous jobs that carry an owner_token)
- * without a bearer. */
+/** GET with the service account; on 404 retry (for legacy anonymous jobs that
+ * carry an owner_token) without a bearer. */
 async function readWithFallback(
   url: string,
   hasOwnerToken: boolean,
@@ -74,9 +68,7 @@ async function readWithFallback(
 ): Promise<Response> {
   const attempts: Record<string, string>[] = [];
   const sa = saToken();
-  const tk = legacyToken();
   if (sa) attempts.push(bearer(sa));
-  if (tk) attempts.push(bearer(tk));
   if (hasOwnerToken || attempts.length === 0) attempts.push({});
   let res!: Response;
   let rejected = false;
@@ -330,7 +322,7 @@ export function hasJob(
   return (
     !!video.transcriptJobId &&
     video.transcriptJobId !== "undefined" &&
-    (!!video.transcriptToken || saToken() !== null || legacyToken() !== null)
+    (!!video.transcriptToken || saToken() !== null)
   );
 }
 
