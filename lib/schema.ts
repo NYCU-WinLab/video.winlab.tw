@@ -19,6 +19,7 @@ export const videos = sqliteTable("videos", {
   transcriptJobId: text("transcript_job_id"),
   transcriptToken: text("transcript_token"),
   transcriptError: text("transcript_error"),
+  transcriptIdempotencyKey: text("transcript_idempotency_key"),
 });
 
 export const transcriptSegments = sqliteTable(

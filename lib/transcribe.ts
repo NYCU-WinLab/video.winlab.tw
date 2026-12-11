@@ -246,22 +246,46 @@ const isNetworkError = (err: unknown) =>
 /** Stream the video out of Nextcloud into a multipart POST to the
  * transcribe service, and mark the video pending/error accordingly.
  * One Idempotency-Key per call: retries within the call reuse it, so
- * transcribe never creates a second job; a later resubmit gets a new key. */
+ * transcribe never creates a second job; a resubmit reuses the stored key unless the failure was a confirmed
+ * rejection. */
 export async function submitTranscription(video: Video) {
   submitting.add(video.id);
   let idempotencyKey = "(none)";
+  let confirmedNotCreated = false;
   try {
     const problem = saTokenProblem();
     const token = saToken();
     if (problem || !token) throw new Error(problem ?? "no credential");
-    idempotencyKey = `video:${video.id}:${crypto.randomUUID()}`;
+    // The key is stored before the first POST so it survives a restart: a
+    // resubmit of a row that has a key and no job id reuses it, and Transcribe
+    // returns the job it may already hold instead of creating a second one.
+    const [row] = await db
+      .select({
+        key: videos.transcriptIdempotencyKey,
+        jobId: videos.transcriptJobId,
+      })
+      .from(videos)
+      .where(eq(videos.id, video.id));
+    if (row?.key && !row.jobId) {
+      idempotencyKey = row.key;
+    } else {
+      idempotencyKey = `video:${video.id}:${crypto.randomUUID()}`;
+      await db
+        .update(videos)
+        .set({ transcriptIdempotencyKey: idempotencyKey })
+        .where(eq(videos.id, video.id));
+    }
     let job: JobCreate | null = null;
     const deadline = Date.now() + SUBMIT_DEADLINE_MS;
     for (let attempt = 1; !job;) {
       try {
         job = await postJobOnce(video, token, idempotencyKey);
       } catch (err) {
-        if (!(err instanceof RetryableSubmitError)) throw err;
+        if (!(err instanceof RetryableSubmitError)) {
+          // A definite rejection means no job exists: the next try needs a new key.
+          confirmedNotCreated = !isNetworkError(err);
+          throw err;
+        }
         if (err instanceof SpoolingSubmitError) {
           // Job is being created: wait, do not spend a try, stop at the deadline.
           const left = deadline - Date.now();
@@ -288,6 +312,7 @@ export async function submitTranscription(video: Video) {
         transcriptJobId: job.job_id,
         transcriptToken: job.owner_token ?? null,
         transcriptError: null,
+        transcriptIdempotencyKey: null,
       })
       .where(eq(videos.id, video.id));
   } catch (err) {
@@ -296,7 +321,12 @@ export async function submitTranscription(video: Video) {
     // Never overwrite a row that already got a job id (concurrent success).
     await db
       .update(videos)
-      .set({ transcriptStatus: "error", transcriptError: message })
+      .set({
+        transcriptStatus: "error",
+        transcriptError: message,
+        // Keep the key unless Transcribe definitely did not create a job.
+        ...(confirmedNotCreated ? { transcriptIdempotencyKey: null } : {}),
+      })
       .where(and(eq(videos.id, video.id), isNull(videos.transcriptJobId)));
   } finally {
     submitting.delete(video.id);
