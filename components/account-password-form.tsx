@@ -5,7 +5,10 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { PASSWORD_RULES, storePasswordCredential } from "@/lib/credential-manager";
+import {
+  PASSWORD_RULES,
+  storePasswordCredential,
+} from "@/lib/credential-manager";
 
 async function readError(res: Response, fallback: string) {
   try {
@@ -42,14 +45,17 @@ export function AccountPasswordForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ currentPassword: current, newPassword: next }),
       });
-      if (!res.ok) throw new Error(await readError(res, "Could not change the password"));
+      if (!res.ok)
+        throw new Error(await readError(res, "Could not change the password"));
       await storePasswordCredential(email, next);
       toast.success(hasPassword ? "Password changed" : "Password set");
       setCurrent("");
       setNext("");
       setConfirm("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not change the password");
+      setError(
+        err instanceof Error ? err.message : "Could not change the password",
+      );
     } finally {
       setBusy(false);
     }
@@ -113,7 +119,7 @@ export function AccountPasswordForm({
         />
       </div>
       {error && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-body text-destructive">
           {error}
         </p>
       )}

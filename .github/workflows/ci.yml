@@ -12,7 +12,9 @@ jobs:
       - uses: actions/checkout@v5
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
+      - run: bun run typecheck
       - run: bun run lint
+      - run: bun run tokens:check
 
   # Builds the image once (next build typechecks), runs deploy/smoke.sh
   # against it and pushes it as candidate-<tree>. promote makes it

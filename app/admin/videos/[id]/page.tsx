@@ -1,27 +1,32 @@
+import { PageHeader } from "@/components/page-header";
+import { VideoShell } from "@/components/video-shell";
+import { Section } from "@/components/section";
 import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { asc, desc, eq, sql } from "drizzle-orm";
 import { auth } from "@/auth";
 import { setVideoTags } from "@/app/admin/actions";
-import { AdminNav } from "@/components/admin-nav";
 import { TagPicker } from "@/components/tag-picker";
-import { SiteHeader } from "@/components/site-header";
-import { PageContainer } from "@/components/ui/page-container";
 import { VideoAdminActions } from "@/components/video-admin-actions";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import {
   Table,
   TableBody,
   TableCell,
-  TableEmpty,
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/data-table";
+} from "@/components/ui/table";
+import { TableEmpty } from "@/components/table-note";
 import { db } from "@/lib/db";
-import { formatBytes, formatDate, formatDuration } from "@/lib/format";
+import {
+  formatBytes,
+  formatDate,
+  formatDuration,
+  transcriptVariant,
+} from "@/lib/format";
 import { tags, videoTags, videos, watchProgress } from "@/lib/schema";
 import {
   describeJob,
@@ -48,7 +53,10 @@ export default async function AdminVideoPage({
   const jobUrl = transcribeJobUrl(video);
 
   const [tagRows, lockRows] = await Promise.all([
-    db.select().from(tags).orderBy(asc(sql`lower(${tags.name})`)),
+    db
+      .select()
+      .from(tags)
+      .orderBy(asc(sql`lower(${tags.name})`)),
     db.select().from(videoTags).where(eq(videoTags.videoId, id)),
   ]);
 
@@ -59,26 +67,28 @@ export default async function AdminVideoPage({
     .orderBy(desc(watchProgress.updatedAt));
 
   return (
-    <>
-      <SiteHeader crumb={`Admin / ${video.title}`} />
-      <PageContainer>
-        {/* Header: nav on the left, the page's primary action (Watch) on the
-            right with rename/delete tucked into the overflow menu beside it. */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <AdminNav current="/admin" />
-          <div className="flex items-center gap-2">
-            <VideoAdminActions id={video.id} title={video.title} />
-            <Button asChild>
-              <Link href={`/watch/${video.id}`}>Watch</Link>
-            </Button>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-          <Badge
-            variant={
-              video.transcriptStatus === "error" ? "destructive" : "secondary"
-            }
-          >
+    <VideoShell
+      area="admin"
+      page={{
+        label: video.title,
+        href: `/admin/videos/${video.id}`,
+        tip: video.title,
+      }}
+    >
+      <div className="flex flex-col gap-8">
+        <PageHeader
+          title={video.title}
+          actions={
+            <>
+              <VideoAdminActions id={video.id} title={video.title} />
+              <Link href={`/watch/${video.id}`} className={buttonVariants()}>
+                Watch
+              </Link>
+            </>
+          }
+        />
+        <div className="flex flex-wrap items-center gap-3 text-body text-muted-foreground">
+          <Badge variant={transcriptVariant(video.transcriptStatus)}>
             {describeJob(video.transcriptStatus, live)}
           </Badge>
           <span className="font-mono">{formatBytes(video.size)}</span>
@@ -91,7 +101,7 @@ export default async function AdminVideoPage({
           </span>
         </div>
 
-        <section className="flex flex-wrap items-center gap-3 text-sm">
+        <section className="flex flex-wrap items-center gap-3 text-body">
           <span className="text-muted-foreground">Locked to tags</span>
           <TagPicker
             tags={tagRows}
@@ -102,7 +112,7 @@ export default async function AdminVideoPage({
           />
         </section>
 
-        <section className="flex flex-wrap items-center gap-3 text-sm">
+        <section className="flex flex-wrap items-center gap-3 text-body">
           <span className="text-muted-foreground">Transcript</span>
           <span>{describeJob(video.transcriptStatus, live)}</span>
           {video.transcriptError && (
@@ -110,19 +120,21 @@ export default async function AdminVideoPage({
           )}
           <div className="ml-auto flex items-center gap-2">
             {jobUrl && (
-              <Button asChild variant="outline" size="sm">
-                <a href={jobUrl} target="_blank" rel="noreferrer">
-                  <ExternalLink />
-                  Open in Transcribe
-                </a>
-              </Button>
+              <a
+                href={jobUrl}
+                target="_blank"
+                rel="noreferrer"
+                className={buttonVariants({ variant: "outline" })}
+              >
+                <ExternalLink />
+                Open in Transcribe
+              </a>
             )}
             <TranscriptActions id={video.id} status={video.transcriptStatus} />
           </div>
         </section>
 
-        <section>
-          <h2 className="type-section mb-3">Viewers</h2>
+        <Section title="Viewers">
           <Table>
             <TableHeader>
               <TableRow>
@@ -136,26 +148,29 @@ export default async function AdminVideoPage({
             <TableBody>
               {viewers.map((v) => {
                 const percent = video.duration
-                  ? Math.min(100, Math.round((v.position / video.duration) * 100))
+                  ? Math.min(
+                      100,
+                      Math.round((v.position / video.duration) * 100),
+                    )
                   : null;
                 return (
                   <TableRow key={v.userEmail}>
                     <TableCell>
                       {v.userName}
-                      <span className="block text-xs text-muted-foreground">
+                      <span className="block text-muted-foreground">
                         {v.userEmail}
                       </span>
                     </TableCell>
-                    <TableCell label="First watched" className="font-mono">
+                    <TableCell className="font-mono">
                       {formatDate(v.createdAt)}
                     </TableCell>
-                    <TableCell label="Last watched" className="font-mono">
+                    <TableCell className="font-mono">
                       {formatDate(v.updatedAt)}
                     </TableCell>
-                    <TableCell label="Watched" className="font-mono">
+                    <TableCell className="font-mono">
                       {formatDuration(v.watchedSeconds)}
                     </TableCell>
-                    <TableCell label="Position" className="font-mono">
+                    <TableCell className="font-mono">
                       {formatDuration(v.position)}
                       {percent !== null && ` (${percent}%)`}
                     </TableCell>
@@ -163,12 +178,14 @@ export default async function AdminVideoPage({
                 );
               })}
               {viewers.length === 0 && (
-                <TableEmpty colSpan={5}>Nobody has watched this yet.</TableEmpty>
+                <TableEmpty colSpan={5}>
+                  Nobody has watched this yet.
+                </TableEmpty>
               )}
             </TableBody>
           </Table>
-        </section>
-      </PageContainer>
-    </>
+        </Section>
+      </div>
+    </VideoShell>
   );
 }

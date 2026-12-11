@@ -1,40 +1,75 @@
-"use client";
+"use client"
 
-import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes";
-import { useEffect } from "react";
+import * as React from "react"
+import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes"
 
-function isTyping(target: EventTarget | null) {
-  const el = target as HTMLElement | null;
-  if (!el) return false;
-  const tag = el.tagName;
+// The theme follows the system; there is no toggle in the interface. D
+// switches between light and dark (outside text fields) so a page can be
+// checked in both. next-themes puts .dark on <html>, which the base's dark
+// variant reads; give <html> suppressHydrationWarning.
+function ThemeProvider({
+  children,
+  ...props
+}: React.ComponentProps<typeof NextThemesProvider>) {
   return (
-    tag === "INPUT" ||
-    tag === "TEXTAREA" ||
-    tag === "SELECT" ||
-    el.isContentEditable
-  );
-}
-
-/** `t` toggles light/dark anywhere except inside form fields. */
-function ThemeShortcut() {
-  const { resolvedTheme, setTheme } = useTheme();
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if (e.key !== "t" || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (isTyping(e.target)) return;
-      setTheme(resolvedTheme === "dark" ? "light" : "dark");
-    }
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [resolvedTheme, setTheme]);
-  return null;
-}
-
-export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  return (
-    <NextThemesProvider attribute="class" defaultTheme="system" enableSystem>
-      <ThemeShortcut />
+    <NextThemesProvider
+      attribute="class"
+      defaultTheme="system"
+      enableSystem
+      disableTransitionOnChange
+      {...props}
+    >
+      <ThemeHotkey />
       {children}
     </NextThemesProvider>
-  );
+  )
 }
+
+function isTypingTarget(target: EventTarget | null) {
+  if (!(target instanceof HTMLElement)) {
+    return false
+  }
+
+  return (
+    target.isContentEditable ||
+    target.tagName === "INPUT" ||
+    target.tagName === "TEXTAREA" ||
+    target.tagName === "SELECT"
+  )
+}
+
+function ThemeHotkey() {
+  const { resolvedTheme, setTheme } = useTheme()
+
+  React.useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.repeat) {
+        return
+      }
+
+      if (event.metaKey || event.ctrlKey || event.altKey) {
+        return
+      }
+
+      if (event.key.toLowerCase() !== "d") {
+        return
+      }
+
+      if (isTypingTarget(event.target)) {
+        return
+      }
+
+      setTheme(resolvedTheme === "dark" ? "light" : "dark")
+    }
+
+    window.addEventListener("keydown", onKeyDown)
+
+    return () => {
+      window.removeEventListener("keydown", onKeyDown)
+    }
+  }, [resolvedTheme, setTheme])
+
+  return null
+}
+
+export { ThemeProvider }

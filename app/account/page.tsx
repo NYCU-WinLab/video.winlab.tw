@@ -1,9 +1,13 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
-import { AccountPasskeys, type PasskeyRow } from "@/components/account-passkeys";
+import {
+  AccountPasskeys,
+  type PasskeyRow,
+} from "@/components/account-passkeys";
 import { AccountPasswordForm } from "@/components/account-password-form";
-import { SiteHeader } from "@/components/site-header";
-import { PageContainer } from "@/components/ui/page-container";
+import { PageHeader } from "@/components/page-header";
+import { Section } from "@/components/section";
+import { VideoShell } from "@/components/video-shell";
 import { findUser } from "@/lib/access";
 import { listPasskeys } from "@/lib/webauthn";
 
@@ -23,36 +27,25 @@ export default async function AccountPage() {
   }));
 
   return (
-    <>
-      <SiteHeader crumb="Account" />
-      <PageContainer className="max-w-2xl">
-        <section className="space-y-3">
-          <div>
-            <h2 className="type-page-title">Password</h2>
-            <p className="text-sm text-muted-foreground">
-              Signed in as {email}.{" "}
-              {user?.passwordHash
-                ? "Change it here."
-                : "You have no password yet, set one here."}
-            </p>
-          </div>
+    <VideoShell
+      page={{
+        label: "Account",
+        href: "/account",
+        tip: "",
+      }}
+    >
+      <div className="flex flex-col gap-8">
+        <PageHeader title="Account" />
+        <Section title="Password">
           <AccountPasswordForm
             email={email}
             hasPassword={Boolean(user?.passwordHash)}
           />
-        </section>
-
-        <section className="space-y-3">
-          <div>
-            <h2 className="type-page-title">Passkeys</h2>
-            <p className="text-sm text-muted-foreground">
-              Sign in with Touch ID, Windows Hello or a security key. A passkey only
-              works on the site it was created on.
-            </p>
-          </div>
+        </Section>
+        <Section title="Passkeys">
           <AccountPasskeys passkeys={passkeys} />
-        </section>
-      </PageContainer>
-    </>
+        </Section>
+      </div>
+    </VideoShell>
   );
 }

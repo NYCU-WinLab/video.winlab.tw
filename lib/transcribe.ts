@@ -277,7 +277,7 @@ export async function submitTranscription(video: Video) {
     }
     let job: JobCreate | null = null;
     const deadline = Date.now() + SUBMIT_DEADLINE_MS;
-    for (let attempt = 1; !job; ) {
+    for (let attempt = 1; !job;) {
       try {
         job = await postJobOnce(video, token, idempotencyKey);
       } catch (err) {
@@ -544,13 +544,13 @@ export function recentlySynced(maxAgeMs = 60_000) {
 export function describeJob(status: string, live: JobLive | null | undefined) {
   if (status !== "pending") return status;
   if (live === undefined) return "pending";
-  if (live === null) return "pending · transcribe unreachable";
+  if (live === null) return "pending, transcribe unreachable";
   if (live.stage === "queued")
     return live.queuePosition !== null
-      ? `queued · #${live.queuePosition}`
+      ? `queued, #${live.queuePosition}`
       : "queued";
-  if (live.stage === "done") return "done · importing";
-  return `${live.stage} · ${Math.round(live.progress * 100)}%`;
+  if (live.stage === "done") return "done, importing";
+  return `${live.stage}, ${Math.round(live.progress * 100)}%`;
 }
 
 /** Reachability check for /api/health: asks transcribe's own health

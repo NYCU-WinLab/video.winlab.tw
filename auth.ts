@@ -67,7 +67,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       }
       return (await allowListRow(user.email ?? "", user.name)) !== null;
     },
-    async jwt({ token }) {
+    async jwt({ token, account }) {
+      // A Keycloak sign-in keeps its ID token, so signing out can end the
+      // Keycloak session too (lib/sign-out.ts). Any other sign-in drops it.
+      if (account) {
+        token.keycloakIdToken =
+          account.provider === "keycloak" ? account.id_token : undefined;
+      }
       const row = await allowListRow(token.email ?? "", token.name);
       // Dropping someone from the allow list ends their session on the next
       // request: returning null clears the session cookie.

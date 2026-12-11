@@ -1,10 +1,10 @@
 "use client";
 
-import { Film, SearchX } from "lucide-react";
+import { Film } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { useLibraryQuery } from "@/components/library-toolbar";
-import { EmptyState } from "@/components/ui/empty-state";
+import { EmptyState } from "@/components/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDuration } from "@/lib/format";
 
@@ -26,9 +26,9 @@ function VideoCard({ item }: { item: LibraryItem }) {
   return (
     <Link
       href={`/watch/${item.id}`}
-      className="group block rounded-2xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      className="group block rounded-control outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
     >
-      <div className="relative aspect-video overflow-hidden rounded-2xl bg-muted">
+      <div className="relative aspect-video overflow-hidden rounded-control bg-muted">
         {thumbFailed && (
           <div className="flex size-full items-center justify-center text-muted-foreground">
             <Film className="size-8" />
@@ -45,22 +45,22 @@ function VideoCard({ item }: { item: LibraryItem }) {
           />
         )}
         {item.duration !== null && (
-          <span className="absolute right-2 bottom-2 rounded bg-black/80 px-1.5 py-0.5 font-mono text-xs text-white">
+          <span className="absolute right-2 bottom-2 rounded-full bg-background/85 px-2 font-mono backdrop-blur-md">
             {formatDuration(item.duration)}
           </span>
         )}
         {percent > 0 && (
-          <div className="absolute inset-x-0 bottom-0 h-1 bg-white/30">
-            <div
-              className="h-full bg-red-600"
-              style={{ width: `${percent}%` }}
-            />
-          </div>
+          <progress
+            aria-label="Watched"
+            max={100}
+            value={percent}
+            className="absolute inset-x-0 bottom-0 h-1 w-full appearance-none bg-background/40 [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-transparent [&::-webkit-progress-value]:bg-primary"
+          />
         )}
       </div>
       <div className="mt-3 space-y-1">
-        <p className="line-clamp-2 text-sm leading-snug">{item.title}</p>
-        <p className="text-xs text-muted-foreground">
+        <p className="line-clamp-2 font-medium">{item.title}</p>
+        <p className="text-muted-foreground">
           <span className="font-mono">
             {new Date(item.createdAt).toLocaleDateString("en-US", {
               dateStyle: "medium",
@@ -68,10 +68,8 @@ function VideoCard({ item }: { item: LibraryItem }) {
           </span>
           {item.position !== null && (
             <>
-              {" · Resume at "}
-              <span className="font-mono">
-                {formatDuration(item.position)}
-              </span>
+              {", resume at "}
+              <span className="font-mono">{formatDuration(item.position)}</span>
             </>
           )}
         </p>
@@ -83,7 +81,7 @@ function VideoCard({ item }: { item: LibraryItem }) {
 function VideoCardSkeleton() {
   return (
     <div className="block">
-      <Skeleton className="aspect-video rounded-2xl" />
+      <Skeleton className="aspect-video rounded-control" />
       <div className="mt-3 space-y-2">
         <Skeleton className="h-4 w-4/5" />
         <Skeleton className="h-3 w-1/3" />
@@ -95,7 +93,7 @@ function VideoCardSkeleton() {
 /** Placeholder card grid shown while the library loads (see `app/loading.tsx`). */
 export function VideoLibrarySkeleton({ count = 8 }: { count?: number }) {
   return (
-    <div className="grid grid-cols-1 gap-x-4 gap-y-8 min-[480px]:grid-cols-[repeat(auto-fill,minmax(280px,1fr))]">
+    <div className="grid grid-cols-1 gap-x-4 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
       {Array.from({ length: count }, (_, i) => (
         <VideoCardSkeleton key={i} />
       ))}
@@ -115,26 +113,14 @@ export function VideoLibrary({ items }: { items: LibraryItem[] }) {
 
   if (filtered.length === 0) {
     return items.length === 0 ? (
-      <EmptyState
-        icon={Film}
-        title="No videos yet"
-        description="Uploaded videos will show up here."
-      />
+      <EmptyState noun="影片" />
     ) : (
-      <EmptyState
-        icon={SearchX}
-        title="No matches"
-        description={
-          rawQuery
-            ? `Nothing matches “${rawQuery}”.`
-            : "Try a different search."
-        }
-      />
+      <EmptyState noun="影片" query={rawQuery} />
     );
   }
 
   return (
-    <div className="grid grid-cols-1 gap-x-4 gap-y-8 min-[480px]:grid-cols-[repeat(auto-fill,minmax(280px,1fr))]">
+    <div className="grid grid-cols-1 gap-x-4 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
       {filtered.map((item) => (
         <VideoCard key={item.id} item={item} />
       ))}

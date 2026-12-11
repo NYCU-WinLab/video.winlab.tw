@@ -15,7 +15,11 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
-import { MAX_TITLE_LENGTH, MAX_UPLOAD_BYTES, MAX_UPLOAD_LABEL } from "@/lib/limits";
+import {
+  MAX_TITLE_LENGTH,
+  MAX_UPLOAD_BYTES,
+  MAX_UPLOAD_LABEL,
+} from "@/lib/limits";
 import { cn } from "@/lib/utils";
 
 export function UploadDialog() {
@@ -45,7 +49,9 @@ export function UploadDialog() {
         if (xhr.status >= 200 && xhr.status < 300) return resolve();
         if (xhr.status === 413) {
           return reject(
-            new Error(`File is larger than the ${MAX_UPLOAD_LABEL} upload limit`),
+            new Error(
+              `File is larger than the ${MAX_UPLOAD_LABEL} upload limit`,
+            ),
           );
         }
         try {
@@ -64,7 +70,12 @@ export function UploadDialog() {
     const form = new FormData(e.currentTarget);
     const file = form.get("file");
     const title = form.get("title");
-    if (!(file instanceof File) || !file.size || typeof title !== "string" || !title.trim()) {
+    if (
+      !(file instanceof File) ||
+      !file.size ||
+      typeof title !== "string" ||
+      !title.trim()
+    ) {
       toast.error("File and title are required");
       return;
     }
@@ -99,11 +110,9 @@ export function UploadDialog() {
         setOpen(next);
       }}
     >
-      <DialogTrigger asChild>
-        <Button>
-          <Upload />
-          Upload video
-        </Button>
+      <DialogTrigger render={<Button />}>
+        <Upload />
+        Upload video
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
@@ -159,13 +168,16 @@ export function UploadDialog() {
                 }
               }}
               className={cn(
-                "flex w-full flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-input px-4 py-6 text-center transition-colors outline-none hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50",
+                "flex w-full flex-col items-center justify-center gap-2 rounded-control border border-dashed border-input px-4 py-6 text-center transition-colors outline-none hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50",
                 dragging && "border-ring bg-muted",
               )}
             >
-              <FileVideo className="size-6 text-muted-foreground" strokeWidth={1.5} />
+              <FileVideo
+                className="size-6 text-muted-foreground"
+                strokeWidth={1.5}
+              />
               {fileName ? (
-                <span className="type-body break-all">{fileName}</span>
+                <span className="break-all">{fileName}</span>
               ) : (
                 <span className="type-caption">
                   Drag a video here, or click to choose
@@ -176,7 +188,7 @@ export function UploadDialog() {
           {uploading && (
             <div className="space-y-1">
               <Progress value={percent} />
-              <p className="text-xs text-muted-foreground">
+              <p className="text-body text-muted-foreground">
                 {percent < 100
                   ? `Uploading… ${percent}%`
                   : "Transferring to storage…"}

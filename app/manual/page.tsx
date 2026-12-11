@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
-import { PageContainer } from "@/components/ui/page-container";
+import { VideoShell } from "@/components/video-shell";
 
 export const metadata: Metadata = {
   title: "第一次登入 | WinLab Video",
@@ -31,9 +30,9 @@ const STEPS = [
   },
   {
     title: "填驗證碼並設定密碼",
-    body: "回到網頁，填入驗證碼，新密碼填兩次，按 Save password and sign in。",
+    body: "回到網頁，填入驗證碼，新密碼填兩次，按 Save。",
     image: "/manual/4-set-password.webp",
-    alt: "驗證碼、New password、Confirm new password 欄位與 Save password and sign in 按鈕",
+    alt: "驗證碼、New password、Confirm new password 欄位與 Save 按鈕",
   },
   {
     title: "之後直接用密碼登入",
@@ -45,46 +44,32 @@ const STEPS = [
 
 export default function ManualPage() {
   return (
-    <>
-      <header className="flex w-full items-center gap-2 px-4 py-3 sm:px-6">
-        <Link
-          href="/"
-          className="shrink-0 rounded-md text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-        >
-          WinLab Video
-        </Link>
-        <span className="min-w-0 truncate text-sm text-muted-foreground">
-          / 第一次登入
-        </span>
-        <Link
-          href="/login"
-          className="ml-auto shrink-0 rounded-md text-sm underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-        >
-          前往登入
-        </Link>
-      </header>
-      <PageContainer lang="zh-Hant" className="mx-auto max-w-3xl">
-        <section className="space-y-2">
-          <h1 className="type-page-title">第一次登入</h1>
-          <p className="text-sm text-muted-foreground">
-            第一次使用要先用公司信箱設定密碼，之後就用這組密碼登入。
-          </p>
-        </section>
+    <VideoShell
+      page={{
+        label: "第一次登入",
+        href: "/manual",
+        tip: "",
+      }}
+    >
+      <div lang="zh-Hant" className="flex flex-col gap-8">
+        <h1 className="text-title font-medium">第一次登入</h1>
 
-        <ol className="space-y-12">
+        <ol className="flex flex-col gap-12">
           {STEPS.map((step, i) => (
-            <li key={step.title} className="space-y-3">
-              <h2 className="type-section">
-                <span className="font-mono text-muted-foreground">{i + 1}.</span>{" "}
+            <li key={step.title} className="flex flex-col gap-3">
+              <h2 className="font-semibold">
+                <span className="font-mono text-muted-foreground">
+                  {i + 1}.
+                </span>{" "}
                 {step.title}
               </h2>
-              <p className="type-body">{step.body}</p>
+              <p className="">{step.body}</p>
               <Image
                 src={step.image}
                 alt={step.alt}
                 width={1400}
                 height={915}
-                className="h-auto w-full"
+                className="h-auto w-full rounded-control"
                 sizes="(min-width: 768px) 768px, 100vw"
                 loading={i === 0 ? "eager" : "lazy"}
               />
@@ -92,15 +77,17 @@ export default function ManualPage() {
           ))}
         </ol>
 
-        <section className="space-y-2 pb-16">
-          <h2 className="type-section">收不到信</h2>
-          <ul className="type-body list-disc space-y-1 pl-5">
+        <section className="flex flex-col gap-2">
+          <h2 className="font-semibold">收不到信</h2>
+          <ul className="list-disc space-y-1 pl-5">
             <li>先看垃圾郵件匣。</li>
-            <li>畫面出現 not on the allow list，代表信箱還沒開通，請聯絡管理員。</li>
+            <li>
+              畫面出現 not on the allow list，代表信箱還沒開通，請聯絡管理員。
+            </li>
             <li>驗證碼過期就按 Send another code 重寄。</li>
           </ul>
         </section>
-      </PageContainer>
-    </>
+      </div>
+    </VideoShell>
   );
 }
