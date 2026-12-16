@@ -90,8 +90,6 @@ shown next to the player, clickable to seek.
   is tried up to 3 times in total (network error, 5xx, 409 with Retry-After,
   429) with that same key. If a concurrency-cap 429 persists after the tries,
   the video is marked error and an admin resubmits it.
-  `TRANSCRIBE_TOKEN` (`tk_…`) is optional and read-only: a fallback for jobs
-  submitted with it before the service account existed.
 - Thumbnails (`GET /api/thumb/:id`) are generated on first request with
   ffmpeg reading straight from WebDAV and cached as JPEG under `THUMB_DIR`.
   A failed render is remembered for 24 h so a broken file cannot spawn
