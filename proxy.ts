@@ -8,7 +8,10 @@ export default auth((req) => {
     if (pathname.startsWith("/api")) {
       return Response.json({ error: "unauthorized" }, { status: 401 });
     }
-    return Response.redirect(new URL("/login", req.nextUrl));
+    const login = new URL("/login", req.nextUrl);
+    // Come back to this page, query included, after sign-in.
+    login.searchParams.set("next", pathname + req.nextUrl.search);
+    return Response.redirect(login);
   }
   if (pathname.startsWith("/admin") && !req.auth.user?.isAdmin) {
     return Response.redirect(new URL("/", req.nextUrl));

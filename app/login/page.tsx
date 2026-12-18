@@ -4,6 +4,7 @@ import { auth, keycloakEnabled, signIn } from "@/auth";
 import { SignInForm } from "@/components/sign-in-form";
 import { VideoShell } from "@/components/video-shell";
 import { NOT_ALLOWED } from "@/lib/login-codes";
+import { safeNext } from "@/lib/safe-next";
 
 const MESSAGES: Record<string, string> = {
   AccessDenied: NOT_ALLOWED,
@@ -14,12 +15,14 @@ const MESSAGES: Record<string, string> = {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; next?: string }>;
 }) {
+  const { error, next: rawNext } = await searchParams;
+  // The page the member opened before sign-in; only paths on this site.
+  const next = safeNext(rawNext);
   const session = await auth();
-  if (session) redirect("/");
+  if (session) redirect(next);
 
-  const { error } = await searchParams;
   const message = error
     ? (MESSAGES[error] ?? "Sign-in failed, try again.")
     : null;
@@ -37,17 +40,18 @@ export default async function LoginPage({
           </p>
         )}
         <SignInForm
+          next={next}
           keycloakAction={
             keycloakEnabled
               ? async () => {
                   "use server";
-                  await signIn("keycloak", { redirectTo: "/" });
+                  await signIn("keycloak", { redirectTo: next });
                 }
               : undefined
           }
           googleAction={async () => {
             "use server";
-            await signIn("google", { redirectTo: "/" });
+            await signIn("google", { redirectTo: next });
           }}
         />
         <Link
