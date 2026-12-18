@@ -36,7 +36,10 @@ async function readError(res: Response, fallback: string) {
 export function SignInForm({
   keycloakAction,
   googleAction,
+  next = "/",
 }: {
+  /** The page to return to after sign-in, already checked by safeNext. */
+  next?: string;
   keycloakAction?: () => Promise<void>;
   googleAction: () => Promise<void>;
 }) {
@@ -74,10 +77,10 @@ export function SignInForm({
         setError("That passkey is not accepted, ask an admin.");
         return;
       }
-      router.push("/");
+      router.push(next);
       router.refresh();
     },
-    [router],
+    [router, next],
   );
 
   const runPasskey = useCallback(
@@ -143,7 +146,7 @@ export function SignInForm({
       setBusy(false);
       return;
     }
-    router.push("/");
+    router.push(next);
     router.refresh();
   }
 
@@ -173,9 +176,7 @@ export function SignInForm({
       setCooldown(60);
       setMode("set-password");
       setNote(
-        data.dev
-          ? "Dev mode: code in the server log"
-          : `Code sent to ${email}`,
+        data.dev ? "Dev mode: code in the server log" : `Code sent to ${email}`,
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not send a code");
@@ -211,7 +212,7 @@ export function SignInForm({
         setNote("Password saved");
         return;
       }
-      router.push("/");
+      router.push(next);
       router.refresh();
     } catch (err) {
       setError(
