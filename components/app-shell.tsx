@@ -70,7 +70,7 @@ function AppShell({
   /** After the pages in the top right: buttons that work on any page, built
    * from cornerLinkClassName. */
   actions?: React.ReactNode;
-  /** Last in the top right: { label: "Sign in", href: "/sign-in" } signed out;
+  /** Last in the top right: { label: "Login", href: "/sign-in" } signed out;
    * signed in, the member's name linking to their page, or opening `menu`. */
   account?: NavItem | AccountMenu;
   corners?: Partial<

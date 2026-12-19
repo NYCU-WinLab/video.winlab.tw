@@ -9,7 +9,7 @@ import { safeNext } from "@/lib/safe-next";
 const MESSAGES: Record<string, string> = {
   AccessDenied: NOT_ALLOWED,
   CredentialsSignin: "Wrong email or password.",
-  Verification: "That sign-in link is no longer valid.",
+  Verification: "That login link is no longer valid.",
 };
 
 export default async function LoginPage({
@@ -24,7 +24,7 @@ export default async function LoginPage({
   if (session) redirect(next);
 
   const message = error
-    ? (MESSAGES[error] ?? "Sign-in failed, try again.")
+    ? (MESSAGES[error] ?? "Login failed, try again.")
     : null;
 
   return (

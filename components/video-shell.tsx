@@ -77,7 +77,7 @@ export async function VideoShell({
               ),
             }
           : {
-              label: "Sign in",
+              label: "Login",
               href: "/login",
               tip: "",
             }
