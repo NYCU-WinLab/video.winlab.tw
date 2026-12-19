@@ -267,7 +267,7 @@ export function SignInForm({
           </div>
           {feedback}
           <Button type="submit" className="w-full" disabled={busy}>
-            {busy ? "Signing in…" : "Sign in"}
+            {busy ? "Logging in…" : "Login"}
           </Button>
           <Button
             type="button"
@@ -439,7 +439,7 @@ export function SignInForm({
           }}
         >
           <KeyRound />
-          Sign in with a passkey
+          Login with a passkey
         </Button>
       )}
 

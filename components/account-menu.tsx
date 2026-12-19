@@ -19,7 +19,7 @@ export function AccountMenu({
       </DropdownMenuItem>
       <DropdownMenuSeparator />
       <DropdownMenuItem onClick={() => signOutAction()}>
-        Sign out
+        Logout
       </DropdownMenuItem>
     </>
   );

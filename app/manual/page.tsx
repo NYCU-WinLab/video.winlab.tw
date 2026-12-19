@@ -14,7 +14,7 @@ const STEPS = [
     title: "按 Forgot or set password",
     body: "打開 video.winlab.tw，登入畫面下方有 Forgot or set password，按下去。",
     image: "/manual/1-sign-in.webp",
-    alt: "登入畫面，Sign in 按鈕下方是 Forgot or set password",
+    alt: "登入畫面，Login 按鈕下方是 Forgot or set password",
   },
   {
     title: "填公司信箱，按 Email me a code",
@@ -36,9 +36,9 @@ const STEPS = [
   },
   {
     title: "之後直接用密碼登入",
-    body: "下次打開網站，Email 填公司信箱，Password 填剛設定的密碼，按 Sign in。",
+    body: "下次打開網站，Email 填公司信箱，Password 填剛設定的密碼，按 Login。",
     image: "/manual/1-sign-in.webp",
-    alt: "登入畫面的 Email、Password 欄位與 Sign in 按鈕",
+    alt: "登入畫面的 Email、Password 欄位與 Login 按鈕",
   },
 ];
 
