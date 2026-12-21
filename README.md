@@ -105,7 +105,7 @@ shown next to the player, clickable to seek.
   `/admin/tags` manages tags. Each video page offers rename, tag locks, delete (removes the file, thumbnail, transcript and
   everyone's progress), resubmit, and a link to the transcribe job.
 - `GET /api/health` (public) reports `db`, `transcriptSync`, `thumbnails`,
-  `nextcloud` and `transcribe` checks. It returns 503 only when the database
+  `storage` and `transcribe` checks. It returns 503 only when the database
   or the poller is broken; dependency outages show as `degraded` with 200.
 - Playback (`GET /api/stream/:id`) proxies WebDAV and forwards the `Range`
   header, so seeking works without downloading the whole file.
