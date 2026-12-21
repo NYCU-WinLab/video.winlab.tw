@@ -269,9 +269,6 @@ export function UploadDialog({
               </button>
             </div>
           )}
-          {uploading && source === "cloud" && (
-            <p className="text-body text-muted-foreground">Importing…</p>
-          )}
           {uploading && source === "device" && (
             <div className="space-y-1">
               <Progress value={percent} />
