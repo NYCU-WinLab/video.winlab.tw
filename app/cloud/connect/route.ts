@@ -15,7 +15,7 @@ export async function GET(req: Request) {
   if (!session?.user.isAdmin || !session.user.email) redirect("/");
   if (!canLinkCloud()) redirect(next);
   const state = randomBytes(24).toString("base64url");
-  const { url, verifier } = authorizeUrl(state);
+  const { url, verifier } = authorizeUrl(state, session.user.email);
   const cookie = cookieOf("state");
   (await cookies()).set(
     cookie.name,

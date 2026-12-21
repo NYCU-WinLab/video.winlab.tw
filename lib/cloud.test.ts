@@ -29,9 +29,10 @@ test("the token cookie opens only as written", () => {
 });
 
 test("it asks Keycloak for the cloud scope only, with S256", () => {
-  const { url, verifier } = authorizeUrl("s");
+  const { url, verifier } = authorizeUrl("s", "admin@example.test");
   const q = new URL(url).searchParams;
   expect(q.get("scope")).toBe("openid portal-cloud");
+  expect(q.get("login_hint")).toBe("admin@example.test");
   expect(q.get("redirect_uri")).toBe(
     "https://video.example.test/cloud/callback",
   );

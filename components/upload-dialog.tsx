@@ -16,6 +16,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
+import type { CloudReturn } from "@/lib/cloud-return";
 import {
   MAX_TITLE_LENGTH,
   MAX_UPLOAD_BYTES,
@@ -29,8 +30,8 @@ export function UploadDialog({
 }: {
   /** Whether admins can import from their lab cloud here. */
   cloud?: boolean;
-  /** Back from connecting the lab cloud: open, or it failed. */
-  returned?: "open" | "failed" | null;
+  /** Back from connecting the lab cloud. */
+  returned?: CloudReturn | null;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(returned === "open");
@@ -44,6 +45,12 @@ export function UploadDialog({
   useEffect(() => {
     if (!returned) return;
     if (returned === "failed") toast.error("Could not connect the lab cloud");
+    if (returned === "other") {
+      toast.error(
+        "Not connected: this browser is signed in to a lab account with a different email. Sign out, then sign in with your own lab account",
+        { duration: 15_000 },
+      );
+    }
     router.replace("/admin");
   }, [returned, router]);
   const [uploading, setUploading] = useState(false);
