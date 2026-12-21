@@ -26,6 +26,7 @@ import { tags, videoTags, videos, watchProgress } from "@/lib/schema";
 import { describeJob, recentlySynced, syncPending } from "@/lib/transcribe";
 import { Badge } from "@/components/ui/badge";
 import { canLinkCloud } from "@/lib/cloud";
+import { cloudReturn } from "@/lib/cloud-return";
 
 export const dynamic = "force-dynamic";
 
@@ -74,7 +75,7 @@ export default async function AdminPage({
         <PageHeader title="Videos" actions={
             <UploadDialog
               cloud={canLinkCloud()}
-              returned={cloud === "open" || cloud === "failed" ? cloud : null}
+              returned={cloudReturn(cloud)}
             />
           } />
         <Table>

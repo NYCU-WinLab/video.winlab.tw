@@ -33,8 +33,10 @@ function client() {
   };
 }
 
-/** A PKCE verifier and where to send the admin to consent with it. */
-export function authorizeUrl(state: string) {
+/** A PKCE verifier and where to send the admin to consent with it. The email
+ * only fills in Keycloak's sign-in form: a browser signed in as someone else
+ * skips the form, and exchangeCode refuses that account. */
+export function authorizeUrl(state: string, email: string) {
   const { id, redirectUri } = client();
   const verifier = randomBytes(32).toString("base64url");
   const query = new URLSearchParams({
@@ -45,6 +47,7 @@ export function authorizeUrl(state: string) {
     state,
     code_challenge: createHash("sha256").update(verifier).digest("base64url"),
     code_challenge_method: "S256",
+    login_hint: email,
   });
   return {
     verifier,
@@ -75,6 +78,10 @@ export class TokenRevoked extends Error {
     super(message);
   }
 }
+
+/** The browser is signed in to Keycloak with an account that is not the
+ * admin's own. */
+export class OtherAccount extends Error {}
 
 export type CloudToken = {
   /** The video account that linked it; another one never uses it. */
@@ -147,12 +154,36 @@ async function token(
   };
 }
 
-export const exchangeCode = (email: string, code: string, verifier: string) =>
-  token(email, {
+/** Whether Keycloak issued this access token to the account that signs in to
+ * video as `email`: the same verified address auth.ts asks for. The token
+ * comes straight from Keycloak over TLS, so its claims are read as they are. */
+function belongsTo(email: string, access: string) {
+  const claims = JSON.parse(
+    Buffer.from(access.split(".")[1] ?? "", "base64url").toString("utf8"),
+  ) as { email?: unknown; email_verified?: unknown };
+  return (
+    claims.email_verified === true &&
+    typeof claims.email === "string" &&
+    claims.email.trim().toLowerCase() === email.trim().toLowerCase()
+  );
+}
+
+/** The tokens for a consent, only when it is the admin's own account. Those
+ * of another account are dropped, not revoked: revoking could end a link
+ * that account's owner is using. */
+export async function exchangeCode(
+  email: string,
+  code: string,
+  verifier: string,
+) {
+  const t = await token(email, {
     grant_type: "authorization_code",
     code,
     code_verifier: verifier,
   });
+  if (!belongsTo(email, t.access)) throw new OtherAccount();
+  return t;
+}
 
 export const refreshToken = (t: CloudToken) =>
   token(t.email, { grant_type: "refresh_token", refresh_token: t.refresh });

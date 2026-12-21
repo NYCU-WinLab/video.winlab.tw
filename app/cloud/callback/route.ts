@@ -1,11 +1,13 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
-import { cookieOf, exchangeCode, seal } from "@/lib/cloud";
+import { cookieOf, exchangeCode, OtherAccount, seal } from "@/lib/cloud";
+import type { CloudReturn } from "@/lib/cloud-return";
 import { safeNext } from "@/lib/safe-next";
 
 // GET /cloud/callback?code=&state=: Keycloak's answer. The state must match
-// the cookie /cloud/connect set in this browser for the admin signed in now;
+// the cookie /cloud/connect set in this browser for the admin signed in now,
+// and the lab account must be that admin's own (exchangeCode checks it);
 // the tokens go back into a sealed cookie that lives as long as the refresh
 // token, and is cleared after an import.
 export async function GET(req: Request) {
@@ -26,8 +28,8 @@ export async function GET(req: Request) {
   const email = session?.user.email;
   if (!session?.user.isAdmin || !email) redirect("/");
   const back = safeNext(saved.next);
-  const to = (cloud: string) =>
-    `${back}${back.includes("?") ? "&" : "?"}cloud=${encodeURIComponent(cloud)}`;
+  const to = (cloud: CloudReturn) =>
+    `${back}${back.includes("?") ? "&" : "?"}cloud=${cloud}`;
   const code = params.get("code");
   if (
     !saved.state ||
@@ -37,6 +39,7 @@ export async function GET(req: Request) {
     !code
   )
     redirect(to("failed"));
+  let refused: CloudReturn = "failed";
   let sealed: { value: string; maxAge: number } | null = null;
   try {
     const t = await exchangeCode(email, code, saved.verifier);
@@ -44,10 +47,10 @@ export async function GET(req: Request) {
       value: seal(t),
       maxAge: Math.max(60, Math.floor((t.refreshUntil - Date.now()) / 1000)),
     };
-  } catch {
-    sealed = null;
+  } catch (err) {
+    if (err instanceof OtherAccount) refused = "other";
   }
-  if (!sealed) redirect(to("failed"));
+  if (!sealed) redirect(to(refused));
   const tokenCookie = cookieOf("token");
   jar.set(tokenCookie.name, sealed.value, {
     ...tokenCookie.options,
