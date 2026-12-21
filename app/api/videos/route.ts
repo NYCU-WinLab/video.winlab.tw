@@ -1,12 +1,11 @@
-import { eq } from "drizzle-orm";
-import { after } from "next/server";
 import { auth } from "@/auth";
-import { db } from "@/lib/db";
+import { addVideo, storageName } from "@/lib/ingest";
 import { davDelete, davPut } from "@/lib/nextcloud";
-import { videos } from "@/lib/schema";
-import { ensureThumbnail, probeDuration } from "@/lib/thumbnail";
-import { MAX_TITLE_LENGTH, MAX_UPLOAD_BYTES, MAX_UPLOAD_LABEL } from "@/lib/limits";
-import { claimSubmit, submitTranscription } from "@/lib/transcribe";
+import {
+  MAX_TITLE_LENGTH,
+  MAX_UPLOAD_BYTES,
+  MAX_UPLOAD_LABEL,
+} from "@/lib/limits";
 
 export const runtime = "nodejs";
 
@@ -58,7 +57,10 @@ export async function POST(req: Request) {
   const declared = Number(lengthHeader);
   if (!lengthHeader || !Number.isSafeInteger(declared) || declared < 0) {
     await req.body?.cancel().catch(() => {});
-    return Response.json({ error: "content-length is required" }, { status: 411 });
+    return Response.json(
+      { error: "content-length is required" },
+      { status: 411 },
+    );
   }
   if (declared > MAX_UPLOAD_BYTES) {
     await req.body?.cancel().catch(() => {});
@@ -69,7 +71,10 @@ export async function POST(req: Request) {
   const name = header(req, "x-file-name");
   if (!req.body || declared === 0 || !title || !name) {
     await req.body?.cancel().catch(() => {});
-    return Response.json({ error: "file and title are required" }, { status: 400 });
+    return Response.json(
+      { error: "file and title are required" },
+      { status: 400 },
+    );
   }
   if (title.length > MAX_TITLE_LENGTH || name.length > 255) {
     await req.body?.cancel().catch(() => {});
@@ -80,8 +85,7 @@ export async function POST(req: Request) {
   }
 
   const id = crypto.randomUUID();
-  const safeName = name.replace(/[^\w.-]+/g, "_");
-  const filename = `${id}-${safeName}`;
+  const filename = storageName(id, name);
   const { counter, seen } = capBytes(declared);
   try {
     await davPut(filename, req.body.pipeThrough(counter), declared);
@@ -95,38 +99,15 @@ export async function POST(req: Request) {
     return Response.json({ error: "upload was cut short" }, { status: 400 });
   }
 
-  const row = {
+  const row = await addVideo({
     id,
-    title,
     filename,
+    title,
     size: declared,
     mimeType: req.headers.get("content-type")?.startsWith("video/")
       ? req.headers.get("content-type")!
       : "video/mp4",
-    duration: null,
     createdBy: session.user.email ?? "unknown",
-    createdAt: Date.now(),
-    transcriptStatus: "pending",
-    transcriptJobId: null,
-    transcriptToken: null,
-    transcriptError: null,
-    transcriptIdempotencyKey: null,
-  };
-  try {
-    await db.insert(videos).values(row);
-  } catch (err) {
-    await davDelete(filename).catch(() => {});
-    throw err;
-  }
-  // Claimed now, so a poll before after() runs sees the submit in flight.
-  claimSubmit(row.id);
-  after(() => submitTranscription(row));
-  after(async () => {
-    const duration = await probeDuration(filename);
-    if (duration) {
-      await db.update(videos).set({ duration }).where(eq(videos.id, id));
-    }
-    await ensureThumbnail(id, filename, duration);
   });
   return Response.json(row, { status: 201 });
 }

@@ -2,8 +2,9 @@
 
 import { FileVideo, Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { type CloudFile, CloudPicker } from "@/components/cloud-picker";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -22,9 +23,29 @@ import {
 } from "@/lib/limits";
 import { cn } from "@/lib/utils";
 
-export function UploadDialog() {
+export function UploadDialog({
+  cloud = false,
+  returned = null,
+}: {
+  /** Whether admins can import from their lab cloud here. */
+  cloud?: boolean;
+  /** Back from connecting the lab cloud: open, or it failed. */
+  returned?: "open" | "failed" | null;
+}) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(returned === "open");
+  const [source, setSource] = useState<"device" | "cloud">(
+    returned ? "cloud" : "device",
+  );
+  const [cloudFile, setCloudFile] = useState<CloudFile | null>(null);
+  const [linked, setLinked] = useState(false);
+
+  // Drop ?cloud= from the address, so a reload does not open it again.
+  useEffect(() => {
+    if (!returned) return;
+    if (returned === "failed") toast.error("Could not connect the lab cloud");
+    router.replace("/admin");
+  }, [returned, router]);
   const [uploading, setUploading] = useState(false);
   const [percent, setPercent] = useState(0);
   const [fileName, setFileName] = useState<string | null>(null);
@@ -65,9 +86,42 @@ export function UploadDialog() {
     });
   }
 
+  async function importFromCloud(file: CloudFile, title: string) {
+    const response = await fetch("/api/videos/import", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ id: file.id, title }),
+    });
+    if (response.ok) return;
+    const body = (await response.json().catch(() => null)) as {
+      error?: string;
+    } | null;
+    throw new Error(body?.error ?? `import failed (${response.status})`);
+  }
+
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
+    if (source === "cloud") {
+      const title = String(form.get("title") ?? "").trim();
+      if (!cloudFile || !title) {
+        toast.error("Video and title are required");
+        return;
+      }
+      setUploading(true);
+      try {
+        await importFromCloud(cloudFile, title);
+        toast.success("Video imported");
+        setCloudFile(null);
+        setOpen(false);
+        router.refresh();
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : "Import failed");
+      } finally {
+        setUploading(false);
+      }
+      return;
+    }
     const file = form.get("file");
     const title = form.get("title");
     if (
@@ -129,63 +183,93 @@ export function UploadDialog() {
               disabled={uploading}
             />
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="file">
-              File (mp4, H.264 recommended, up to {MAX_UPLOAD_LABEL})
-            </Label>
-            <input
-              ref={fileInputRef}
-              id="file"
-              name="file"
-              type="file"
-              accept="video/*"
-              required
+          {cloud && (
+            <div className="grid grid-cols-2 gap-1 rounded-control bg-muted p-1">
+              {(
+                [
+                  ["device", "This device"],
+                  ["cloud", "Lab cloud"],
+                ] as const
+              ).map(([value, label]) => (
+                <Button
+                  key={value}
+                  type="button"
+                  variant={source === value ? "outline" : "ghost"}
+                  aria-pressed={source === value}
+                  disabled={uploading}
+                  onClick={() => setSource(value)}
+                >
+                  {label}
+                </Button>
+              ))}
+            </div>
+          )}
+          {source === "cloud" ? (
+            <CloudPicker
+              picked={cloudFile}
+              onPick={setCloudFile}
+              onLinked={setLinked}
               disabled={uploading}
-              className="sr-only"
-              onChange={(e) =>
-                setFileName(e.currentTarget.files?.[0]?.name ?? null)
-              }
             />
-            <button
-              type="button"
-              disabled={uploading}
-              onClick={() => fileInputRef.current?.click()}
-              onDragOver={(e) => {
-                if (uploading) return;
-                e.preventDefault();
-                setDragging(true);
-              }}
-              onDragLeave={() => setDragging(false)}
-              onDrop={(e) => {
-                e.preventDefault();
-                setDragging(false);
-                if (uploading) return;
-                const input = fileInputRef.current;
-                const dropped = e.dataTransfer.files;
-                if (input && dropped.length > 0) {
-                  input.files = dropped;
-                  setFileName(dropped[0].name);
+          ) : (
+            <div className="space-y-2">
+              <Label htmlFor="file">
+                File (mp4, H.264 recommended, up to {MAX_UPLOAD_LABEL})
+              </Label>
+              <input
+                ref={fileInputRef}
+                id="file"
+                name="file"
+                type="file"
+                accept="video/*"
+                required
+                disabled={uploading}
+                className="sr-only"
+                onChange={(e) =>
+                  setFileName(e.currentTarget.files?.[0]?.name ?? null)
                 }
-              }}
-              className={cn(
-                "flex w-full flex-col items-center justify-center gap-2 rounded-control border border-dashed border-input px-4 py-6 text-center transition-colors outline-none hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50",
-                dragging && "border-ring bg-muted",
-              )}
-            >
-              <FileVideo
-                className="size-6 text-muted-foreground"
-                strokeWidth={1.5}
               />
-              {fileName ? (
-                <span className="break-all">{fileName}</span>
-              ) : (
-                <span className="type-caption">
-                  Drag a video here, or click to choose
-                </span>
-              )}
-            </button>
-          </div>
-          {uploading && (
+              <button
+                type="button"
+                disabled={uploading}
+                onClick={() => fileInputRef.current?.click()}
+                onDragOver={(e) => {
+                  if (uploading) return;
+                  e.preventDefault();
+                  setDragging(true);
+                }}
+                onDragLeave={() => setDragging(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setDragging(false);
+                  if (uploading) return;
+                  const input = fileInputRef.current;
+                  const dropped = e.dataTransfer.files;
+                  if (input && dropped.length > 0) {
+                    input.files = dropped;
+                    setFileName(dropped[0].name);
+                  }
+                }}
+                className={cn(
+                  "flex w-full flex-col items-center justify-center gap-2 rounded-control border border-dashed border-input px-4 py-6 text-center transition-colors outline-none hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50",
+                  dragging && "border-ring bg-muted",
+                )}
+              >
+                <FileVideo
+                  className="size-6 text-muted-foreground"
+                  strokeWidth={1.5}
+                />
+                {fileName ? (
+                  <span className="break-all">{fileName}</span>
+                ) : (
+                  <span className="type-caption">
+                    Drag a video here, or click to choose
+                  </span>
+                )}
+              </button>
+            </div>
+          )}
+          {uploading && source === "device" && (
             <div className="space-y-1">
               <Progress value={percent} />
               <p className="text-body text-muted-foreground">
@@ -195,9 +279,17 @@ export function UploadDialog() {
               </p>
             </div>
           )}
-          <Button type="submit" disabled={uploading} className="w-full">
-            {uploading ? "Uploading…" : "Upload"}
-          </Button>
+          {(source === "device" || linked) && (
+            <Button type="submit" disabled={uploading} className="w-full">
+              {uploading
+                ? source === "cloud"
+                  ? "Importing…"
+                  : "Uploading…"
+                : source === "cloud"
+                  ? "Import"
+                  : "Upload"}
+            </Button>
+          )}
         </form>
       </DialogContent>
     </Dialog>
