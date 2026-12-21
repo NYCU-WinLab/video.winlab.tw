@@ -1,6 +1,6 @@
 import { auth } from "@/auth";
 import { addVideo, storageName } from "@/lib/ingest";
-import { davDelete, davPut } from "@/lib/nextcloud";
+import { storeDelete, storePut } from "@/lib/storage";
 import {
   MAX_TITLE_LENGTH,
   MAX_UPLOAD_BYTES,
@@ -42,7 +42,7 @@ function capBytes(limit: number) {
 /**
  * Upload one video. The body is the raw file (not multipart), with the title
  * and file name in the URI-encoded X-Video-Title and X-File-Name headers.
- * The body is streamed to Nextcloud and never held in memory, and this path
+ * The body is streamed to the local store and never held in memory, and this path
  * is kept out of proxy.ts so the proxy does not buffer it either: the session
  * and the declared size are checked before a byte of the body is read.
  */
@@ -88,14 +88,14 @@ export async function POST(req: Request) {
   const filename = storageName(id, name);
   const { counter, seen } = capBytes(declared);
   try {
-    await davPut(filename, req.body.pipeThrough(counter), declared);
+    await storePut(filename, req.body.pipeThrough(counter), declared);
   } catch (err) {
-    await davDelete(filename).catch(() => {});
+    await storeDelete(filename).catch(() => {});
     if (seen() > declared) return tooLarge();
     throw err;
   }
   if (seen() !== declared) {
-    await davDelete(filename).catch(() => {});
+    await storeDelete(filename).catch(() => {});
     return Response.json({ error: "upload was cut short" }, { status: 400 });
   }
 
