@@ -25,10 +25,16 @@ import {
 import { tags, videoTags, videos, watchProgress } from "@/lib/schema";
 import { describeJob, recentlySynced, syncPending } from "@/lib/transcribe";
 import { Badge } from "@/components/ui/badge";
+import { canLinkCloud } from "@/lib/cloud";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminPage() {
+export default async function AdminPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ cloud?: string }>;
+}) {
+  const { cloud } = await searchParams;
   const session = await auth();
   if (!session?.user.isAdmin) redirect("/");
 
@@ -65,7 +71,12 @@ export default async function AdminPage() {
   return (
     <VideoShell area="admin" layout="wide">
       <div className="flex flex-col gap-8">
-        <PageHeader title="Videos" actions={<UploadDialog />} />
+        <PageHeader title="Videos" actions={
+            <UploadDialog
+              cloud={canLinkCloud()}
+              returned={cloud === "open" || cloud === "failed" ? cloud : null}
+            />
+          } />
         <Table>
           <TableHeader>
             <TableRow>

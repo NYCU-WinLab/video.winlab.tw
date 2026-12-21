@@ -29,6 +29,7 @@ jobs:
       - run: bun run typecheck
       - run: bun run lint
       - run: bun run tokens:check
+      - run: bun run test
 
   # Builds the image once (next build typechecks), runs deploy/smoke.sh
   # against it and pushes it as candidate-<tree>. promote makes it
