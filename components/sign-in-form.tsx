@@ -2,7 +2,6 @@
 
 import { KeyRound } from "lucide-react";
 import { signIn } from "next-auth/react";
-import { useRouter } from "next/navigation";
 import {
   useCallback,
   useEffect,
@@ -25,6 +24,13 @@ import {
 
 type Mode = "password" | "request-code" | "set-password";
 
+// Leave /login with a full page load once the session cookie is set. The client
+// router would reuse the prefetch of `next` made while signed out, which the
+// proxy answered with a redirect back to /login, and loop between the two.
+function enter(next: string) {
+  window.location.assign(next);
+}
+
 async function readError(res: Response, fallback: string) {
   try {
     return ((await res.json()) as { error?: string }).error ?? fallback;
@@ -43,7 +49,6 @@ export function SignInForm({
   keycloakAction?: () => Promise<void>;
   googleAction: () => Promise<void>;
 }) {
-  const router = useRouter();
   const [mode, setMode] = useState<Mode>("password");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -77,10 +82,9 @@ export function SignInForm({
         setError("That passkey is not accepted, ask an admin.");
         return;
       }
-      router.push(next);
-      router.refresh();
+      enter(next);
     },
-    [router, next],
+    [next],
   );
 
   const runPasskey = useCallback(
@@ -146,8 +150,7 @@ export function SignInForm({
       setBusy(false);
       return;
     }
-    router.push(next);
-    router.refresh();
+    enter(next);
   }
 
   async function requestCode(e: React.FormEvent<HTMLFormElement>) {
@@ -212,8 +215,7 @@ export function SignInForm({
         setNote("Password saved");
         return;
       }
-      router.push(next);
-      router.refresh();
+      enter(next);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Could not set the password",
