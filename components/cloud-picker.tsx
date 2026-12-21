@@ -144,7 +144,7 @@ export function CloudPicker({
                 disabled={disabled}
                 aria-pressed={e.kind === "file" ? chosen : undefined}
                 className={cn(
-                  "h-auto w-full justify-start gap-2 px-3 py-2 font-normal",
+                  "h-auto min-h-10 w-full justify-start gap-2 px-3 py-2 font-normal",
                   chosen && "bg-muted",
                 )}
                 onClick={() =>
