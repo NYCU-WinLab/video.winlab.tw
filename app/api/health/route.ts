@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { davPing } from "@/lib/nextcloud";
+import { storePing } from "@/lib/storage";
 import { lastSyncAt } from "@/lib/sync-state";
 import { thumbDirWritable } from "@/lib/thumbnail";
 import { transcribePing } from "@/lib/transcribe";
@@ -19,7 +19,7 @@ type Check = "ok" | "degraded" | "error";
  * Unauthenticated health check for uptime monitors.
  * - `ok` and HTTP 200 only when the database answers and the transcript
  *   poller has run recently; those are the things this process owns.
- * - Nextcloud and transcribe are dependencies: reported, but they flip the
+ * - Storage and transcribe are dependencies: reported, but they flip the
  *   response to `degraded`, not to 503, so a storage blip does not page as a
  *   site outage.
  * Never echoes error text: this endpoint is public.
@@ -44,8 +44,8 @@ export async function GET() {
 
   checks.thumbnails = (await thumbDirWritable()) ? "ok" : "error";
 
-  const [nextcloud, transcribe] = await Promise.all([davPing(), transcribePing()]);
-  checks.nextcloud = nextcloud ? "ok" : "degraded";
+  const [storage, transcribe] = await Promise.all([storePing(), transcribePing()]);
+  checks.storage = storage ? "ok" : "degraded";
   checks.transcribe = transcribe ? "ok" : "degraded";
 
   const ok = checks.db === "ok" && checks.transcriptSync === "ok";
