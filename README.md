@@ -142,6 +142,22 @@ bun dev
 Google OAuth needs `http://localhost:3000/api/auth/callback/google` (and the
 production URL) registered as an authorized redirect URI.
 
+## Moving existing videos from Nextcloud
+
+`scripts/migrate-storage.ts` copies every file named in the `videos` table
+from Nextcloud into `VIDEO_DIR`. It only reads from Nextcloud and never
+deletes there. Files that already exist locally with the same size are skipped,
+so it is safe to run again. It exits non-zero if any file failed.
+
+```sh
+# with DATABASE_PATH, VIDEO_DIR and the NEXTCLOUD_* variables set
+bun scripts/migrate-storage.ts --dry-run   # list what would be copied
+bun scripts/migrate-storage.ts             # copy for real
+```
+
+Running it on production moves every existing video, so get the owner's
+approval first. Merging the script does not run it.
+
 ## Notes
 
 - Videos should be H.264 MP4 with the moov atom up front for instant
