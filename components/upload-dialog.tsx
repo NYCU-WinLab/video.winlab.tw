@@ -38,6 +38,7 @@ export function UploadDialog({
     returned ? "cloud" : "device",
   );
   const [cloudFile, setCloudFile] = useState<CloudFile | null>(null);
+  const [linked, setLinked] = useState(false);
 
   // Drop ?cloud= from the address, so a reload does not open it again.
   useEffect(() => {
@@ -207,6 +208,7 @@ export function UploadDialog({
             <CloudPicker
               picked={cloudFile}
               onPick={setCloudFile}
+              onLinked={setLinked}
               disabled={uploading}
             />
           ) : (
@@ -280,15 +282,17 @@ export function UploadDialog({
               </p>
             </div>
           )}
-          <Button type="submit" disabled={uploading} className="w-full">
-            {uploading
-              ? source === "cloud"
-                ? "Importing…"
-                : "Uploading…"
-              : source === "cloud"
-                ? "Import"
-                : "Upload"}
-          </Button>
+          {(source === "device" || linked) && (
+            <Button type="submit" disabled={uploading} className="w-full">
+              {uploading
+                ? source === "cloud"
+                  ? "Importing…"
+                  : "Uploading…"
+                : source === "cloud"
+                  ? "Import"
+                  : "Upload"}
+            </Button>
+          )}
         </form>
       </DialogContent>
     </Dialog>

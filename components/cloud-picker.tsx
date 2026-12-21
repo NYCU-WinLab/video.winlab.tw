@@ -32,10 +32,13 @@ type Answer =
 export function CloudPicker({
   picked,
   onPick,
+  onLinked,
   disabled,
 }: {
   picked: CloudFile | null;
   onPick: (file: CloudFile | null) => void;
+  /** Whether this browser has a working link, once known. */
+  onLinked: (linked: boolean) => void;
   disabled?: boolean;
 }) {
   const [folder, setFolder] = useState<string | null>(null);
@@ -48,12 +51,14 @@ export function CloudPicker({
       .then((r) => r.json() as Promise<Answer>)
       .catch(() => ({ error: "The lab cloud is not reachable" }))
       .then((a) => {
-        if (live) setAnswer(a);
+        if (!live) return;
+        setAnswer(a);
+        onLinked("linked" in a && a.linked);
       });
     return () => {
       live = false;
     };
-  }, [folder]);
+  }, [folder, onLinked]);
 
   function open(next: string | null) {
     setAnswer(null);
