@@ -2,7 +2,7 @@ import { Readable } from "node:stream";
 import { lastSyncAt } from "./sync-state";
 import { and, eq, isNull, or } from "drizzle-orm";
 import { db } from "./db";
-import { davGet } from "./nextcloud";
+import { storeGet } from "./storage";
 import { transcriptSegments, videos, type Video } from "./schema";
 
 const baseUrl = () =>
@@ -46,7 +46,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const MAX_SUBMIT_TRIES = 3;
 const MAX_RETRY_WAIT_MS = 30_000;
-/** End-to-end deadline for one submit attempt (WebDAV stream, POST and
+/** End-to-end deadline for one submit attempt (file stream, POST and
  * response body). Without it a stalled peer holds the in-flight claim forever. */
 export const SUBMIT_DEADLINE_MS = 30 * 60_000;
 let warnedSa401 = false;
@@ -134,7 +134,7 @@ class RetryableSubmitError extends Error {
  * file). It does not count toward MAX_SUBMIT_TRIES; only the deadline bounds it. */
 class SpoolingSubmitError extends RetryableSubmitError {}
 
-/** One multipart POST, re-streaming the file from Nextcloud (a streamed body
+/** One multipart POST, re-streaming the file from the local store (a streamed body
  * cannot be replayed). Throws RetryableSubmitError for network errors, 5xx,
  * 409 and 429; any other failure throws a plain Error. */
 async function postJobOnce(
@@ -150,10 +150,10 @@ async function postJobOnce(
   ]);
   let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
   try {
-    const upstream = await davGet(video.filename, null, signal);
+    const upstream = await storeGet(video.filename);
     if (!upstream.ok || !upstream.body) {
       await upstream.body?.cancel();
-      throw new Error(`WebDAV GET failed: ${upstream.status}`);
+      throw new Error(`store read failed: ${upstream.status}`);
     }
 
     const boundary = "----winlabvideo" + crypto.randomUUID().replace(/-/g, "");
@@ -230,7 +230,7 @@ async function postJobOnce(
     );
   } finally {
     // On an early non-2xx undici stops pulling the request body; without this
-    // Nextcloud keeps streaming. Abort the POST and cancel the WebDAV body.
+    // the file keeps streaming. Abort the POST and cancel the file body.
     controller.abort();
     await reader?.cancel().catch(() => {});
   }
@@ -243,7 +243,7 @@ const isNetworkError = (err: unknown) =>
     err instanceof Error && err.message.startsWith("transcribe submit failed:")
   );
 
-/** Stream the video out of Nextcloud into a multipart POST to the
+/** Stream the video out of the local store into a multipart POST to the
  * transcribe service, and mark the video pending/error accordingly.
  * One Idempotency-Key per call: retries within the call reuse it, so
  * transcribe never creates a second job; a resubmit reuses the stored key unless the failure was a confirmed

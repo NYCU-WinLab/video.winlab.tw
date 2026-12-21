@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
 import { after } from "next/server";
 import { db } from "@/lib/db";
-import { davDelete } from "@/lib/nextcloud";
 import { videos } from "@/lib/schema";
+import { storeDelete } from "@/lib/storage";
 import { ensureThumbnail, probeDuration } from "@/lib/thumbnail";
 import { claimSubmit, submitTranscription } from "@/lib/transcribe";
 
@@ -37,7 +37,7 @@ export async function addVideo(input: {
   try {
     await db.insert(videos).values(row);
   } catch (err) {
-    await davDelete(input.filename).catch(() => {});
+    await storeDelete(input.filename).catch(() => {});
     throw err;
   }
   // Claimed now, so a poll before after() runs sees the submit in flight.

@@ -2,8 +2,8 @@ import { eq } from "drizzle-orm";
 import { auth } from "@/auth";
 import { canView } from "@/lib/access";
 import { db } from "@/lib/db";
-import { davGet } from "@/lib/nextcloud";
 import { videos } from "@/lib/schema";
+import { storeGet } from "@/lib/storage";
 
 export const runtime = "nodejs";
 
@@ -29,19 +29,21 @@ export async function GET(
     return Response.json({ error: "forbidden" }, { status: 403 });
   }
 
-  const upstream = await davGet(video.filename, req.headers.get("range"));
-  if (!upstream.ok && upstream.status !== 206) {
-    await upstream.body?.cancel();
-    return Response.json({ error: "upstream error" }, { status: 502 });
+  const file = await storeGet(video.filename, req.headers.get("range"));
+  if (file.status === 404) {
+    return Response.json({ error: "not found" }, { status: 404 });
+  }
+  if (file.status === 416) {
+    return new Response(null, { status: 416, headers: file.headers });
   }
 
   const headers = new Headers();
   for (const name of PASSTHROUGH_HEADERS) {
-    const value = upstream.headers.get(name);
+    const value = file.headers.get(name);
     if (value) headers.set(name, value);
   }
   if (!headers.has("content-type")) headers.set("content-type", video.mimeType);
   headers.set("accept-ranges", "bytes");
 
-  return new Response(upstream.body, { status: upstream.status, headers });
+  return new Response(file.body, { status: file.status, headers });
 }

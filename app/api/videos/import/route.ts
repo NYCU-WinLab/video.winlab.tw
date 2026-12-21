@@ -7,7 +7,7 @@ import {
   MAX_UPLOAD_BYTES,
   MAX_UPLOAD_LABEL,
 } from "@/lib/limits";
-import { davDelete, davPut } from "@/lib/nextcloud";
+import { storeDelete, storePut } from "@/lib/storage";
 
 export const runtime = "nodejs";
 
@@ -67,17 +67,17 @@ export async function POST(req: Request) {
   const filename = storageName(videoId, file.name);
   const counted = measure(file.size);
   try {
-    await davPut(
+    await storePut(
       filename,
       response.body.pipeThrough(counted.stream),
       file.size,
     );
   } catch (err) {
-    await davDelete(filename).catch(() => {});
+    await storeDelete(filename).catch(() => {});
     throw err;
   }
   if (counted.seen() !== file.size || counted.sha256() !== file.sha256) {
-    await davDelete(filename).catch(() => {});
+    await storeDelete(filename).catch(() => {});
     return refuse("the copy did not match the cloud file, try again", 502);
   }
 
