@@ -100,7 +100,7 @@ async function generate(
   }
 }
 
-/** Duration in seconds via ffprobe on the stored file, or null when it fails. */
+/** Duration in seconds via ffprobe on the local file, or null when it fails. */
 export async function probeDuration(filename: string): Promise<number | null> {
   try {
     const { stdout } = await run(
