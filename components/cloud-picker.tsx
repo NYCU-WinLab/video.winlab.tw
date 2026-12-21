@@ -78,7 +78,7 @@ export function CloudPicker({
         href={`/cloud/connect?next=${encodeURIComponent("/admin")}`}
         className={cn(buttonVariants({ variant: "outline" }), "w-full")}
       >
-        Connect lab cloud
+        Connect
       </a>
     );
   }
